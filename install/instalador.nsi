@@ -1,17 +1,17 @@
 ﻿; ========================================================
 ; INSTALADOR MODERNO COM NSIS (MUI2)
-; Extensao: Phase (para Autodesk Revit via pyRevit)
+; Extensao: Phase BIM (para Autodesk Revit via pyRevit)
 ; ========================================================
 
 Unicode True
 
 ; 1. Informacoes Gerais e Versao
 !define VERSION "1.3.0"
-Name "Phase ${VERSION}"
-OutFile "..\dist\Instalador_Phase_v${VERSION}.exe"
+Name "Phase BIM ${VERSION}"
+OutFile "..\dist\Instalador_Phase_BIM_v${VERSION}.exe"
 
 ; CAMINHO FIXO (Obrigatorio do pyRevit):
-InstallDir "$APPDATA\pyRevit\Extensions\Phase.extension"
+InstallDir "$APPDATA\pyRevit\Extensions\Phase BIM.extension"
 RequestExecutionLevel user
 
 ; 2. Interface Moderna (MUI2)
@@ -31,8 +31,8 @@ RequestExecutionLevel user
 ; 3. Fluxo de Telas
 ; --------------------------------------------------------
 ; Tela 1: Boas-vindas personalizada para contexto BIM / Revit
-!define MUI_WELCOMEPAGE_TITLE "Bem-vindo ao Instalador do Phase ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "O assistente configurará o Phase no Autodesk Revit via pyRevit.$\r$\n$\r$\nImportante: Certifique-se de que o Autodesk Revit está completamente fechado antes de continuar para que a extensão seja registrada com sucesso.$\r$\n$\r$\nClique em Avançar para prosseguir."
+!define MUI_WELCOMEPAGE_TITLE "Bem-vindo ao Instalador do Phase BIM ${VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "O assistente configurará o Phase BIM no Autodesk Revit via pyRevit.$\r$\n$\r$\nImportante: Certifique-se de que o Autodesk Revit está completamente fechado antes de continuar para que a extensão seja registrada com sucesso.$\r$\n$\r$\nClique em Avançar para prosseguir."
 !insertmacro MUI_PAGE_WELCOME
 
 ; Tela 2: Termos de Licenca (Botão direto de ação limpo)
@@ -51,7 +51,10 @@ RequestExecutionLevel user
 !insertmacro MUI_LANGUAGE "PortugueseBR"
 
 ; 5. Acao de Instalacao
-Section "Instalar Phase" SecInstalar
+Section "Instalar Phase BIM" SecInstalar
+    ; Remove instalacao antiga "Phase.extension" se ainda existir (evita aba duplicada)
+    RMDir /r "$APPDATA\pyRevit\Extensions\Phase.extension"
+
     ; Cria e descarrega os arquivos diretamente no caminho fixo do pyRevit
     SetOutPath "$INSTDIR"
     File "..\extension.json"
@@ -59,6 +62,6 @@ Section "Instalar Phase" SecInstalar
     File "..\README.md"
     
     ; Copia a estrutura de abas ignorando pastas de desenvolvimento privado/beta
-    SetOutPath "$INSTDIR\Phase.tab"
-    File /r /x "Beta.panel" /x "*.pyc" /x "__pycache__" "..\Phase.tab\*.*"
+    SetOutPath "$INSTDIR\Phase BIM.tab"
+    File /r /x "Beta.panel" /x "*.pyc" /x "__pycache__" "..\Phase BIM.tab\*.*"
 SectionEnd

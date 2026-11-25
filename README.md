@@ -1,10 +1,10 @@
 <p align="center">
-  <img src=".github/assets/banner.png" alt="Phase Banner" width="100%">
+  <img src=".github/assets/banner.png" alt="Phase BIM Banner" width="100%">
 </p>
 
-# Phase
+# Phase BIM
 
-Extensão para o **Autodesk Revit** desenvolvida para o ecossistema **pyRevit**, com foco em automação, cálculo e produtividade para projetos de instalações elétricas prediais e industriais.
+Extensão para o **Autodesk Revit** desenvolvida para o ecossistema **pyRevit** como parte do ecossistema **Phase**, com foco em automação, cálculo e produtividade para projetos de instalações elétricas prediais e industriais.
 
 ## 🚀 Funcionalidades
 
@@ -31,10 +31,10 @@ Extensão para o **Autodesk Revit** desenvolvida para o ecossistema **pyRevit**,
    ```
 2. Clone este repositório com o nome terminando em `.extension`:
    ```bash
-   git clone https://github.com/nynsu/Phase.git Phase.extension
+   git clone https://github.com/nynsu/Phase.git "Phase BIM.extension"
    ```
 3. Abra ou reinicie o **Autodesk Revit**.
-4. Uma nova aba chamada **Phase** estará disponível na faixa de opções (Ribbon) do Revit.
+4. Uma nova aba chamada **Phase BIM** estará disponível na faixa de opções (Ribbon) do Revit.
 
 ## 🛠️ Tecnologias Utilizadas
 
