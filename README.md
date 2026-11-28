@@ -25,16 +25,17 @@ Extensão para o **Autodesk Revit** desenvolvida para o ecossistema **pyRevit** 
 
 ### Passo a Passo
 
-1. Abra o terminal (Prompt de Comando ou PowerShell) e navegue até a pasta de extensões do pyRevit:
-   ```cmd
-   cd %APPDATA%\pyRevit\Extensions
-   ```
-2. Clone este repositório com o nome terminando em `.extension`:
-   ```bash
-   git clone https://github.com/nynsu/Phase.git "Phase BIM.extension"
-   ```
-3. Abra ou reinicie o **Autodesk Revit**.
-4. Uma nova aba chamada **Phase BIM** estará disponível na faixa de opções (Ribbon) do Revit.
+1. Acesse a página de **[Releases](https://github.com/nynsu/Phase-BIM/releases/latest)** e baixe a versão mais recente:
+   - **Instalador (`.exe`):** execute o instalador e siga as instruções na tela.
+   - **Pacote compactado (`.zip`):** extraia a pasta `Phase BIM.extension` para `%APPDATA%\pyRevit\Extensions`.
+2. Abra ou reinicie o **Autodesk Revit** (ou clique em **pyRevit → Reload**).
+3. Uma nova aba chamada **Phase BIM** estará disponível na faixa de opções (Ribbon) do Revit.
+
+## 🌐 Ecossistema Phase
+
+- **Phase BIM:** Extensão para Autodesk Revit (pyRevit) voltada a automação, cálculo e produtividade em projetos elétricos.
+- **Phase Solar:** Aplicação web para dimensionamento e projetos fotovoltaicos ([phase-solar.vercel.app](https://phase-solar.vercel.app)).
+- **Phase Pump:** Ferramenta dedicada ao dimensionamento e especificação de sistemas de bombeamento.
 
 ## 🛠️ Tecnologias Utilizadas
 

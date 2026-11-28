@@ -28,7 +28,9 @@ Organização do arquivo:
 # ==========================================================================
 # 1. IMPORTAÇÕES E CONSTANTES
 # ==========================================================================
+import codecs
 import io
+import json
 import math
 import os
 import re
@@ -62,6 +64,7 @@ XAML_FILE = script.get_bundle_file('ui.xaml')
 
 PARAM_DESCRICAO = u'Descrição do Material'
 PARAM_MARCA = u'Marca'
+PARAM_MODELO = u'Modelo'
 GRUPO_COMPARTILHADO = u'pyRevit_Bombas'
 SEM_VALOR = u'—'             # parâmetro sem valor legível: bloqueia a gravação
 
@@ -268,7 +271,11 @@ def escrever_valor(p, texto):
         # SetValueString usa a unidade e o separador decimal do projeto
         virgula = doc.GetUnits().DecimalSymbol == DB.DecimalSymbol.Comma
         ajustado = texto.replace(u'.', u',') if virgula else texto.replace(u',', u'.')
-        ok = p.SetValueString(ajustado)
+        ok = False
+        if p.Definition and p.Definition.Name in (u'Vazão', u'Vazão (padrão)') and u'm' not in ajustado.lower():
+            ok = p.SetValueString(ajustado + u' m³/h')
+        if not ok:
+            ok = p.SetValueString(ajustado)
         if not ok and p.Definition.GetDataType() == DB.SpecTypeId.Number:
             ok = p.Set(valor_numero(texto))
     if not ok:
@@ -394,6 +401,21 @@ def localizar_marca(el, preferir_tipo):
     return None, False
 
 
+def localizar_modelo(el, preferir_tipo=True):
+    """Localiza o parâmetro Modelo (priorizando o tipo, pois ALL_MODEL_MODEL é de tipo no Revit)."""
+    tipo = doc.GetElement(el.GetTypeId())
+    ordem = ((tipo, True), (el, False))
+    for holder, no_tipo in ordem:
+        if holder is not None:
+            p = holder.get_Parameter(DB.BuiltInParameter.ALL_MODEL_MODEL)
+            if p is not None and not p.IsReadOnly:
+                return p, no_tipo
+            p = holder.LookupParameter(PARAM_MODELO)
+            if p is not None and not p.IsReadOnly:
+                return p, no_tipo
+    return None, False
+
+
 def criar_parametro_descricao(el):
     """Vincula o parâmetro de tipo à categoria do elemento. Chamar com transação aberta."""
     cat = el.Category
@@ -503,7 +525,23 @@ def gravar_marca(el, texto, preferir_tipo, nome):
     return []
 
 
-def gravar_descricao(el, texto, preferir_tipo, nome, marca=None):
+def gravar_modelo(el, texto, preferir_tipo, nome):
+    """Grava o parâmetro Modelo no elemento/tipo."""
+    if not texto:
+        return []
+    p, _ = localizar_modelo(el, True)
+    if p is None:
+        raise Exception(u'O parâmetro "Modelo" não foi encontrado em {}.'.format(nome))
+    if p.IsReadOnly:
+        raise Exception(u'O parâmetro "Modelo" em {} é somente leitura.'.format(nome))
+    if (p.AsString() or u'') == texto:
+        return []
+    if not p.Set(texto):
+        raise Exception(u'O Revit não aceitou o texto do Modelo em {}.'.format(nome))
+    return []
+
+
+def gravar_descricao(el, texto, preferir_tipo, nome, marca=None, usar_modelo=False):
     """Grava num elemento, em transação própria: a falha de um não desfaz o outro.
     Devolve a lista de avisos do Revit; levanta exceção se não gravou."""
     t, avisos = transacao(u'{} - {}'.format(NOME_FERRAMENTA, nome))
@@ -520,8 +558,11 @@ def gravar_descricao(el, texto, preferir_tipo, nome, marca=None):
             raise Exception(u'O parâmetro "{}" é somente leitura.'.format(PARAM_DESCRICAO))
         if not p.Set(texto):
             raise Exception(u'O Revit não aceitou o texto.')
-        if marca:        # Marca na mesma transação (precisa estar com a transação aberta)
-            gravar_marca(el, marca, preferir_tipo, nome)
+        if marca:        # Modelo (bomba) ou Marca (quadro) na mesma transação
+            if usar_modelo:
+                gravar_modelo(el, marca, preferir_tipo, nome)
+            else:
+                gravar_marca(el, marca, preferir_tipo, nome)
         if t.Commit() != DB.TransactionStatus.Committed:
             raise Exception(u'O Revit não confirmou a gravação.')
     except Exception:
@@ -1273,6 +1314,7 @@ class Janela(forms.WPFWindow):
         self.BtnGravarBomba.Click += lambda s, e: self.executar(['bomba'])
         self.BtnGravarQuadro.Click += lambda s, e: self.executar(['quadro'])
         self.BtnGravarTodos.Click += self.fazer_selecionados
+        self.BtnImportarJson.Click += self.importar_json
         self.BtnCancelar.Click += lambda s, e: self.Close()
         self.CmbQuadroMarca.SelectionChanged += self.quadro_marca_mudou
         self.TxtEletrodoPNE.TextChanged += self.eletrodo_dado_mudou
@@ -1291,6 +1333,7 @@ class Janela(forms.WPFWindow):
     def definir_bomba(self, indice):
         self.element = self.bombas[indice]
         self.elem_type = doc.GetElement(self.element.GetTypeId())
+        self._json_extras = {}
         self.ler_dados()
         self.gerar_textos(forcar=True)
         self.atualizar_bomba()
@@ -1373,7 +1416,102 @@ class Janela(forms.WPFWindow):
             depois = self.valor_campo(chave)
             if p is not None and not p.IsReadOnly and depois != self.originais[chave]:
                 saida.append((p, rotulo, self.originais[chave], depois))
+        extras = getattr(self, '_json_extras', {}) or {}
+        for nome_param, (rotulo_ex, valor_ex) in extras.items():
+            p_ex, _ = localizar_dado(self.element, self.elem_type, [nome_param])
+            if p_ex is not None and not p_ex.IsReadOnly and valor_ex:
+                antes_ex = format_number(valor_bruto(p_ex))
+                if valor_ex != antes_ex:
+                    saida.append((p_ex, rotulo_ex, antes_ex, valor_ex))
         return saida
+
+    def importar_json(self, sender, e):
+        caminho = forms.pick_file(
+            file_ext='json',
+            title=u'Importar JSON da Bomba (Phase-Pump)',
+        )
+        if not caminho:
+            return
+        try:
+            with codecs.open(caminho, 'r', encoding='utf-8') as f:
+                dados = json.load(f)
+        except Exception as ex:
+            forms.alert(u'Não foi possível ler o arquivo JSON:\n{}'.format(ex), title=u'Erro ao importar')
+            return
+
+        proj = dados.get('projeto') or {}
+        cargas = dados.get('cargas') or []
+        carga = cargas[0] if cargas else (dados if isinstance(dados, dict) and 'potenciaHP' in dados else {})
+        if not proj and not carga:
+            forms.alert(u'Arquivo JSON sem dados válidos de bomba.', title=u'Aviso')
+            return
+
+        def fmt_num_br(val, casas=None):
+            if val is None or val == u'':
+                return None
+            try:
+                num = float(val)
+            except Exception:
+                return None
+            if casas is not None:
+                return (u'{0:.' + to_text(casas) + u'f}').format(num).replace(u'.', u',')
+            if num.is_integer():
+                return to_text(int(num))
+            return u'{:.2f}'.format(num).rstrip(u'0').rstrip(u'.').replace(u'.', u',')
+
+        # 1) Fase
+        fases = carga.get('fases')
+        if fases in (1, 3, '1', '3'):
+            f_str = to_text(int(fases))
+            if self.fase_lista:
+                self.CmbFase.SelectedIndex = INDICE_FASE.get(f_str, 0)
+            else:
+                self.TxtFase.Text = self.nome_fase(f_str)
+
+        # 2) Tensão, Potência, Vazão e MCA
+        mapa_campos = [
+            ('Tensao', carga.get('tensaoV'), None),
+            ('Potencia', carga.get('potenciaHP'), 1),
+            ('Vazao', proj.get('vazao_m3h'), None),
+            ('MCA', proj.get('amt_mca'), None),
+        ]
+        for chave, val, casas in mapa_campos:
+            txt = fmt_num_br(val, casas)
+            if txt is not None and not self.campos[chave].IsReadOnly:
+                self.campos[chave].Text = txt
+
+        # 3) Especificação da bomba (REF.: EBARA <modelo>)
+        modelo = carga.get('modelo_bomba') or u''
+        fab = carga.get('fabricante') or u'EBARA'
+        if modelo:
+            self.TxtBombaMarca.Text = u'REF.: {} {}'.format(fab, modelo).strip()
+
+        # 4) Nível Estático (NE) e Nível Dinâmico (ND)
+        ne_txt = fmt_num_br(proj.get('ne_m'))
+        nd_txt = fmt_num_br(proj.get('nd_m'))
+        if ne_txt is not None:
+            self.TxtEletrodoPNE.Text = ne_txt
+        if nd_txt is not None:
+            self.TxtEletrodoPND.Text = nd_txt
+
+        # 5) Corrente Nominal -> Corrente_Datasheet (gravada junto com Dados da Bomba)
+        self._json_extras = {}
+        corr_txt = fmt_num_br(carga.get('correnteNominal'))
+        if corr_txt is not None:
+            self._json_extras[u'Corrente_Datasheet'] = (u'Corrente_Datasheet (A)', corr_txt)
+
+        self.atualizar_campos()
+        self.atualizar_previa_eletrodos()
+
+        resumo = [u'Dados importados com sucesso!']
+        if modelo:
+            resumo.append(u'• Modelo: {} {}'.format(fab, modelo))
+        if corr_txt is not None:
+            resumo.append(u'• Corrente_Datasheet: {} A (será gravada ao salvar Dados)'.format(corr_txt))
+        if ne_txt is not None and nd_txt is not None:
+            resumo.append(u'• Níveis do poço: NE = {} m | ND = {} m'.format(ne_txt, nd_txt))
+        resumo.append(u'\nConfira os campos e clique em "Gravar Todos" (ou "Gravar dados").')
+        forms.alert(u'\n'.join(resumo), title=u'Importar JSON')
 
     def dado_mudou(self, sender, e):
         if not self.carregando:
@@ -1535,17 +1673,27 @@ class Janela(forms.WPFWindow):
 
     def atualizar_bomba(self):
         self.mostrar_destino(self.element, True, self.TxtBombaAtual, self.TxtBombaDestino, u'bomba(s)')
-        p_marca, _ = localizar_marca(self.element, True)
-        if p_marca is not None:
-            val = to_text(p_marca.AsString()).strip()
+        p_modelo, _ = localizar_modelo(self.element, True)
+        val = to_text(p_modelo.AsString()).strip() if p_modelo is not None and p_modelo.AsString() else u''
+        if not val:
+            p_marca, _ = localizar_marca(self.element, True)
+            val = to_text(p_marca.AsString()).strip() if p_marca is not None and p_marca.AsString() else u''
+        if val:
             self.TxtBombaMarca.Text = val
 
     def marca_sugerida_quadro(self):
-        """Retorna 'REF.: EBARA BMS' se monofásica ou 'REF.: EBARA STS' se trifásica."""
+        """Retorna 'REF.: EBARA BMS' (mono), 'REF.: EBARA STS' (tri < 8 CV) ou 'REF.: EBARA APS' (tri >= 8 CV)."""
         raw = self.valor_campo('Fase')
         fase = self.nome_fase(raw)
         fase_q = self.fase_do_quadro(raw, fase)
         if u'tri' in fase_q.lower():
+            raw_pot = to_text(self.valor_campo('Potencia')).strip().replace(u',', u'.')
+            try:
+                pot_cv = float(raw_pot) if raw_pot else 0.0
+            except Exception:
+                pot_cv = 0.0
+            if pot_cv >= 8.0:
+                return u'REF.: EBARA APS'
             return u'REF.: EBARA STS'
         return u'REF.: EBARA BMS'
 
@@ -1604,12 +1752,15 @@ class Janela(forms.WPFWindow):
                 self.TxtDistanciaQuadro.FontWeight = FontWeights.Normal
                 self.TxtDistanciaQuadro.Visibility = Visibility.Visible
 
-            p_marca, _ = localizar_marca(quadro, False)
-            val = to_text(p_marca.AsString()).strip() if p_marca else u''
-            if not val or val in (u'REF.: EBARA BMS', u'REF.: EBARA STS'):
-                self.selecionar_marca_quadro(self.marca_sugerida_quadro())
-            else:
+            p_modelo, _ = localizar_modelo(quadro, False)
+            val = to_text(p_modelo.AsString()).strip() if p_modelo and p_modelo.AsString() else u''
+            if not val:
+                p_marca, _ = localizar_marca(quadro, False)
+                val = to_text(p_marca.AsString()).strip() if p_marca and p_marca.AsString() else u''
+            if val == u'REF.: EBARA APS':
                 self.selecionar_marca_quadro(val)
+            else:
+                self.selecionar_marca_quadro(self.marca_sugerida_quadro())
             self.gerar_textos()
             self.carregar_campos_eletrodos(carregar_qcb=True)
 
@@ -2014,11 +2165,11 @@ class Janela(forms.WPFWindow):
                 rotulo = nome if funcao == 'bomba' else u'Quadro {}'.format(to_text(self.CmbQuadros.SelectedItem))
                 try:
                     texto_marca = to_text(self.TxtBombaMarca.Text).strip() if funcao == 'bomba' else self.valor_marca_quadro()
-                    avisos = gravar_descricao(el, texto, preferir_tipo, nome, texto_marca)
+                    avisos = gravar_descricao(el, texto, preferir_tipo, nome, texto_marca, usar_modelo=True)
                     gravou = True
                     msg_grav = u'{}: descrição gravada.'.format(rotulo)
                     if texto_marca:
-                        msg_grav = u'{}: descrição e marca gravadas.'.format(rotulo)
+                        msg_grav = u'{}: descrição e modelo gravados.'.format(rotulo)
                     linhas.append(msg_grav)
                     for aviso in avisos:
                         problemas.append((el, u'Aviso do Revit: ' + aviso))
