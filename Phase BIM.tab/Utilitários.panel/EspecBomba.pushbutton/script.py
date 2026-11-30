@@ -1025,6 +1025,124 @@ def zerar_eletrodos_qcb(quadro):
     return sorted(set(avisos.avisos))
 
 
+NOME_FAMILIA_SENSOR = u'Sensor_Poço'
+RFA_SENSOR_POCO = os.path.join(os.path.dirname(__file__), u'Sensor_Poço.rfa')
+ETAPAS_SENSORES = (u'NE', u'ND', u'REF')
+
+
+def _tag_sensor_bomba(etapa, bomba):
+    return u'Sensor {} [Bomba {}]'.format(etapa, bomba.Id)
+
+
+def sensores_faltantes(bomba):
+    """Retorna as etapas ('NE', 'ND', 'REF') ainda não lançadas para esta bomba."""
+    if bomba is None:
+        return list(ETAPAS_SENSORES)
+    tags_esperadas = dict((_tag_sensor_bomba(etapa, bomba), etapa) for etapa in ETAPAS_SENSORES)
+    encontradas = set()
+    instancias = (DB.FilteredElementCollector(doc)
+                  .OfClass(DB.FamilyInstance)
+                  .WhereElementIsNotElementType())
+    for inst in instancias:
+        try:
+            p_com = inst.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
+            txt = to_text(p_com.AsString()).strip() if p_com and p_com.HasValue else u''
+            if txt in tags_esperadas:
+                encontradas.add(tags_esperadas[txt])
+        except Exception:
+            pass
+    return [etapa for etapa in ETAPAS_SENSORES if etapa not in encontradas]
+
+
+def _nivel_zero_projeto(bomba):
+    """Retorna o nível de elevação 0.00 do projeto, ou fallback para nível da bomba / mais baixo."""
+    niveis = list(DB.FilteredElementCollector(doc).OfClass(DB.Level))
+    if not niveis:
+        return None
+    niveis.sort(key=lambda lv: lv.Elevation)
+    for lv in niveis:
+        if abs(lv.Elevation) < 1e-4:
+            return lv
+    if bomba is not None and getattr(bomba, 'LevelId', None) is not None:
+        lv_bomba = doc.GetElement(bomba.LevelId)
+        if isinstance(lv_bomba, DB.Level):
+            return lv_bomba
+    return niveis[0]
+
+
+def _obter_simbolo_sensor():
+    """Localiza a família Sensor_Poço no projeto ou carrega do .rfa da extensão."""
+    fam = None
+    for f in DB.FilteredElementCollector(doc).OfClass(DB.Family):
+        if to_text(f.Name).strip() == NOME_FAMILIA_SENSOR:
+            fam = f
+            break
+    if fam is None:
+        if not os.path.exists(RFA_SENSOR_POCO):
+            raise Exception(u'Arquivo da família não encontrado: {}'.format(RFA_SENSOR_POCO))
+        ref_fam = clr.Reference[DB.Family]()
+        if not doc.LoadFamily(RFA_SENSOR_POCO, ref_fam):
+            raise Exception(u'Não foi possível carregar a família {}.'.format(NOME_FAMILIA_SENSOR))
+        fam = ref_fam.Value
+    simbolos_ids = list(fam.GetFamilySymbolIds()) if fam is not None else []
+    if not simbolos_ids:
+        raise Exception(u'A família {} não possui tipos disponíveis.'.format(NOME_FAMILIA_SENSOR))
+    sym = doc.GetElement(simbolos_ids[0])
+    if sym is not None and not sym.IsActive:
+        sym.Activate()
+        doc.Regenerate()
+    return sym
+
+
+def garantir_sensores_nivel(bomba):
+    """Lança os 3 sensores de nível (NE, ND, REF) ao lado da bomba no nível 0, se faltarem."""
+    faltantes = sensores_faltantes(bomba)
+    if not faltantes:
+        return 0, []
+    p_bomba = ponto_elemento(bomba)
+    if p_bomba is None:
+        raise Exception(u'Não foi possível obter a localização da bomba para lançar os sensores.')
+    nivel = _nivel_zero_projeto(bomba)
+    if nivel is None:
+        raise Exception(u'Nenhum nível encontrado no projeto para lançar os sensores.')
+
+    t, avisos = transacao(u'{} - Sensores de Nível'.format(NOME_FERRAMENTA))
+    t.Start()
+    criados = 0
+    try:
+        sym = _obter_simbolo_sensor()
+        desloc_x_base = 0.45 / 0.3048  # 45 cm ao lado da boca do poço
+        espaco_x = 0.15 / 0.3048       # 15 cm entre sensores
+        desloc_z = 0.20 / 0.3048       # 20 cm acima do nível 0
+
+        for idx, etapa in enumerate(ETAPAS_SENSORES):
+            if etapa not in faltantes:
+                continue
+            pt = DB.XYZ(
+                p_bomba.X + desloc_x_base + idx * espaco_x,
+                p_bomba.Y,
+                nivel.Elevation + desloc_z
+            )
+            try:
+                inst = doc.Create.NewFamilyInstance(
+                    pt, sym, nivel, DB.Structure.StructuralType.NonStructural)
+            except Exception:
+                inst = doc.Create.NewFamilyInstance(
+                    pt, sym, DB.Structure.StructuralType.NonStructural)
+            p_com = inst.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
+            if p_com is not None and not p_com.IsReadOnly:
+                p_com.Set(_tag_sensor_bomba(etapa, bomba))
+            criados += 1
+
+        if t.Commit() != DB.TransactionStatus.Committed:
+            raise Exception(u'O Revit não confirmou o lançamento dos sensores de nível.')
+    except Exception:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        raise
+    return criados, sorted(set(avisos.avisos))
+
+
 def _configurar_formato_metros(field):
     try:
         fmt = field.GetFormatOptions()
@@ -1313,6 +1431,7 @@ class Janela(forms.WPFWindow):
         self.BtnGravarDados.Click += lambda s, e: self.executar(['dados'])
         self.BtnGravarBomba.Click += lambda s, e: self.executar(['bomba'])
         self.BtnGravarQuadro.Click += lambda s, e: self.executar(['quadro'])
+        self.BtnLancarSensores.Click += self.lancar_sensores_click
         self.BtnGravarTodos.Click += self.fazer_selecionados
         self.BtnImportarJson.Click += self.importar_json
         self.BtnCancelar.Click += lambda s, e: self.Close()
@@ -2081,6 +2200,36 @@ class Janela(forms.WPFWindow):
                         u'Preencha o dado ou ajuste o texto antes de gravar.').format(nome.lower())
         return None
 
+    def lancar_sensores_click(self, sender, e):
+        if self.element is None:
+            forms.alert(u'Nenhuma bomba selecionada.', title=u'Aviso')
+            return
+        faltantes = sensores_faltantes(self.element)
+        if not faltantes:
+            forms.alert(
+                u'Os 3 sensores de nível ({}) já estão presentes no projeto para esta bomba.'
+                .format(NOME_FAMILIA_SENSOR),
+                title=u'Aviso')
+            return
+        if not forms.alert(
+                u'Lançar {} sensor(es) de nível ({}: {}) ao lado do poço?'
+                .format(len(faltantes), NOME_FAMILIA_SENSOR, u', '.join(faltantes)),
+                title=u'Confirmar', yes=True, no=True):
+            return
+        linhas = []
+        problemas = []
+        try:
+            qtd_s, avisos_s = garantir_sensores_nivel(self.element)
+            linhas.append(
+                u'Sensores de nível ({}): {} instância(s) lançada(s) ao lado do poço.'
+                .format(NOME_FAMILIA_SENSOR, qtd_s))
+            for aviso_s in avisos_s:
+                problemas.append((self.element, u'Aviso do Revit: ' + aviso_s))
+        except Exception as ex_s:
+            linhas.append(u'Sensores de nível: NÃO foram lançados. Veja o motivo na tabela.')
+            problemas.append((self.element, erro_amigavel(ex_s)))
+        self.mostrar_resultado(linhas, problemas)
+
     def executar(self, funcoes):
         erro = self.validar(funcoes)
         if erro:
@@ -2108,6 +2257,18 @@ class Janela(forms.WPFWindow):
             p, _ = localizar_descricao(el, preferir_tipo)
             criar = u'\n(o parâmetro será criado como tipo)' if p is None else u''
             partes.append(u'{}:\n{}{}'.format(nome, texto, criar))
+            if funcao == 'quadro':
+                _, eh_dist = self.info_distancia_quadro()
+                if not eh_dist:
+                    faltam = sensores_faltantes(self.element)
+                    if faltam:
+                        partes.append(
+                            u'Sensores de Nível ({}): {} instância(s) ({}) serão lançadas ao lado do poço.'
+                            .format(NOME_FAMILIA_SENSOR, len(faltam), u', '.join(faltam)))
+                    else:
+                        partes.append(
+                            u'Sensores de Nível ({}): já presentes no projeto (3/3).'
+                            .format(NOME_FAMILIA_SENSOR))
         if not partes:
             forms.alert(u'Nenhum dado foi alterado.', title=u'Aviso')
             return
@@ -2173,6 +2334,24 @@ class Janela(forms.WPFWindow):
                     linhas.append(msg_grav)
                     for aviso in avisos:
                         problemas.append((el, u'Aviso do Revit: ' + aviso))
+                    if funcao == 'quadro':
+                        _, eh_dist = self.info_distancia_quadro()
+                        if not eh_dist:
+                            try:
+                                qtd_s, avisos_s = garantir_sensores_nivel(self.element)
+                                if qtd_s > 0:
+                                    linhas.append(
+                                        u'Sensores de nível ({}): {} instância(s) lançada(s) ao lado do poço.'
+                                        .format(NOME_FAMILIA_SENSOR, qtd_s))
+                                else:
+                                    linhas.append(
+                                        u'Sensores de nível ({}): já presentes no projeto (3/3).'
+                                        .format(NOME_FAMILIA_SENSOR))
+                                for aviso_s in avisos_s:
+                                    problemas.append((self.element, u'Aviso do Revit: ' + aviso_s))
+                            except Exception as ex_s:
+                                linhas.append(u'Sensores de nível: NÃO foram lançados. Veja o motivo na tabela.')
+                                problemas.append((self.element, erro_amigavel(ex_s)))
                 except Exception as ex:
                     linhas.append(u'{}: NÃO foi gravado. Veja o motivo na tabela.'.format(rotulo))
                     problemas.append((el, erro_amigavel(ex)))

@@ -782,6 +782,7 @@
                     <TextBox Grid.Row="10" x:Name="TxtQuadroMarcaOutro" TextWrapping="Wrap" MinHeight="26" VerticalContentAlignment="Center" Visibility="Collapsed" Margin="0,0,0,4"/>
                     <TextBlock Grid.Row="11" x:Name="TxtQuadroDestino" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
                     <StackPanel Grid.Row="12" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                        <Button x:Name="BtnLancarSensores" Content="Lançar sensores" Margin="0,0,6,0" ToolTip="Lança os 3 sensores de nível (NE, ND, REF) ao lado do poço"/>
                         <Button x:Name="BtnGravarQuadro" Content="Gravar quadro" Margin="0"/>
                     </StackPanel>
                 </Grid>
