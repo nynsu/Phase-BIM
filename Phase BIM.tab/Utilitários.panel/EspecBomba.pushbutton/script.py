@@ -49,7 +49,7 @@ from System.Windows.Controls import Control
 from System.Windows.Input import Key, Keyboard, ModifierKeys
 from System.Windows.Media import Brushes, Color, SolidColorBrush
 
-from pyrevit import revit, DB, forms, script
+from pyrevit import revit, DB, UI, forms, script
 
 try:
     from Autodesk.Revit.Exceptions import OperationCanceledException
@@ -631,7 +631,7 @@ def calcular_distancia_metros(el1, el2):
 PARAM_TIPO_CONDUTOR_ELETRODUTO = u'Tipo de Condutor'
 
 
-class FiltroEletroduto(DB.Selection.ISelectionFilter):
+class FiltroEletroduto(UI.Selection.ISelectionFilter):
     """Permite selecionar apenas eletrodutos (OST_Conduit) na vista."""
 
     def AllowElement(self, elem):
@@ -1854,7 +1854,7 @@ class Janela(forms.WPFWindow):
             prompt = u'Selecione os eletrodutos para lançar {} e clique em Concluir (ESC cancela)'.format(
                 cabo['descricao'])
             refs = uidoc.Selection.PickObjects(
-                DB.Selection.ObjectType.Element,
+                UI.Selection.ObjectType.Element,
                 FiltroEletroduto(),
                 prompt
             )
