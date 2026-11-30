@@ -607,6 +607,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- ===================== BANNER ===================== -->
@@ -853,21 +854,36 @@
             </GroupBox>
         </Grid>
 
+        <!-- ===================== CABO DE FORÇA (JSON) ===================== -->
+        <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#D5DCE5" BorderThickness="1" CornerRadius="4"
+                Padding="10,7" Margin="10,8,10,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Cabo de Força (Eletrodutos):" FontWeight="SemiBold" Foreground="#1E2A38"
+                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock Grid.Column="1" x:Name="TxtCaboJsonStatus" Style="{StaticResource Dica}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="Importe um JSON do Phase-Pump com cabo dimensionado"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <CheckBox x:Name="ChkRedeEletrodutos" Content="Rede conectada" IsChecked="True" IsEnabled="False"
+                              VerticalAlignment="Center" Margin="0,0,10,0"
+                              ToolTip="Inclui automaticamente toda a sequência de eletrodutos conectados ao trecho clicado (como o Tab no Revit)"/>
+                    <Button x:Name="BtnLancarCaboEletroduto" Content="Lançar cabo no eletroduto" IsEnabled="False" Margin="0"
+                            ToolTip="Seleciona os eletrodutos no Revit e preenche Xmm²_Fase A e Tipo de Condutor"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- ===================== RODAPÉ ===================== -->
-        <Grid Grid.Row="2" Margin="10,8,10,10">
+        <Grid Grid.Row="3" Margin="10,8,10,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="BtnLancarCaboEletroduto" Content="Lançar cabo no eletroduto" IsEnabled="False"
-                        ToolTip="Importe um JSON do Phase-Pump com cabo dimensionado para selecionar os eletrodutos no Revit e preencher Xmm²_Fase A e Tipo de Condutor"/>
-                <CheckBox x:Name="ChkRedeEletrodutos" Content="Rede conectada" IsChecked="True" IsEnabled="False"
-                          VerticalAlignment="Center" Margin="4,0,6,0"
-                          ToolTip="Inclui automaticamente toda a sequência de eletrodutos conectados ao trecho clicado (como o Tab no Revit)"/>
-                <TextBlock x:Name="TxtCaboJsonStatus" Style="{StaticResource Dica}" VerticalAlignment="Center" Margin="4,0,0,0"
-                           Text="Importe um JSON com cabo dimensionado"/>
-            </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="BtnGravarTodos" Content="Gravar Todos (Dados + Bomba + Quadro)" Style="{StaticResource Principal}" MinWidth="160" ToolTip="Atalho: Ctrl+Enter"/>
                 <Button x:Name="BtnCancelar" Content="Cancelar" Margin="0" ToolTip="Atalho: Esc"/>
@@ -875,7 +891,7 @@
         </Grid>
 
         <!-- ===================== RESULTADO FINAL (painel por cima da janela) ===================== -->
-        <Grid x:Name="PnlResultado" Grid.RowSpan="3" Visibility="Collapsed" Background="#66000000">
+        <Grid x:Name="PnlResultado" Grid.RowSpan="4" Visibility="Collapsed" Background="#66000000">
             <Border Background="White" BorderBrush="#C9D2DE" BorderThickness="1" CornerRadius="6"
                     MinWidth="460" MaxWidth="860" MaxHeight="480" Margin="40"
                     HorizontalAlignment="Center" VerticalAlignment="Center">

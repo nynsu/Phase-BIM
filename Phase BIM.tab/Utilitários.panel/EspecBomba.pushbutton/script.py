@@ -788,7 +788,58 @@ def expandir_rede_eletrodutos(eletrodutos_iniciais):
     return resultado
 
 
-def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
+def _ler_qtd_parametro(p):
+    """Lê valor numérico (>= 0) de um parâmetro de quantidade de cabos, ou None."""
+    if p is None or not p.HasValue:
+        return None
+    try:
+        if p.StorageType == DB.StorageType.Integer:
+            return float(p.AsInteger())
+        if p.StorageType == DB.StorageType.Double:
+            return float(p.AsDouble())
+        if p.StorageType == DB.StorageType.String:
+            return valor_numero(p.AsString())
+    except Exception:
+        return None
+    return None
+
+
+def _eh_param_bitola_fase_a(nome):
+    n = to_text(nome).strip()
+    return n.endswith(u'mm²_Fase A') or n.endswith(u'mm2_Fase A')
+
+
+def _parametros_outras_bitolas(el, cands_atual):
+    """Retorna [(param, valor)] de outros parâmetros '*mm²_Fase A' com valor > 0."""
+    atual_set = set(cands_atual)
+    encontrados = []
+    for p in el.Parameters:
+        try:
+            nome = to_text(p.Definition.Name)
+            if not _eh_param_bitola_fase_a(nome) or nome in atual_set:
+                continue
+            val = _ler_qtd_parametro(p)
+            if val is not None and val > 0:
+                encontrados.append((p, val))
+        except Exception:
+            continue
+    return encontrados
+
+
+def detectar_outras_bitolas_eletrodutos(eletrodutos, secao_atual):
+    """Retorna lista ordenada [(nome_param, qtd_eletrodutos, soma_cabos)] de outras bitolas > 0."""
+    cands_atual = _nomes_param_secao_fase_a(secao_atual)
+    resumo = {}
+    for el in eletrodutos:
+        for p, val in _parametros_outras_bitolas(el, cands_atual):
+            nome = to_text(p.Definition.Name)
+            qtd_el, total_cabos = resumo.get(nome, (0, 0.0))
+            resumo[nome] = (qtd_el + 1, total_cabos + val)
+    return sorted([(nome, qtd_el, tot) for nome, (qtd_el, tot) in resumo.items()],
+                  key=lambda item: natural_key(item[0]))
+
+
+def gravar_cabo_eletrodutos(eletrodutos, cabo_info, limpar_outras=False):
     """Grava a quantidade de cabos em Xmm²_Fase A e o tipo em 'Tipo de Condutor' nos eletrodutos."""
     cands_sec = _nomes_param_secao_fase_a(cabo_info['secao'])
     qtd = int(cabo_info['qtd'])
@@ -797,6 +848,7 @@ def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
     t, avisos = transacao(u'{} - Cabo no Eletroduto'.format(NOME_FERRAMENTA))
     t.Start()
     atualizados = 0
+    zerados = 0
     problemas = []
     try:
         for el in eletrodutos:
@@ -825,6 +877,23 @@ def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
                 problemas.append((
                     el, u'Erro ao gravar "{}": {}'.format(p_sec.Definition.Name, erro_amigavel(ex))))
                 continue
+
+            if limpar_outras:
+                for p_outro, _ in _parametros_outras_bitolas(el, cands_sec):
+                    if p_outro.IsReadOnly:
+                        continue
+                    try:
+                        if p_outro.StorageType == DB.StorageType.Integer:
+                            if p_outro.Set(0):
+                                zerados += 1
+                        elif p_outro.StorageType == DB.StorageType.Double:
+                            if p_outro.Set(0.0):
+                                zerados += 1
+                        else:
+                            if p_outro.Set(u'0'):
+                                zerados += 1
+                    except Exception:
+                        pass
 
             if tipo_txt:
                 p_tipo = _localizar_param_eletroduto(el, [PARAM_TIPO_CONDUTOR_ELETRODUTO])
@@ -855,7 +924,7 @@ def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
         if t.HasStarted() and not t.HasEnded():
             t.RollBack()
         raise
-    return atualizados, problemas, sorted(set(avisos.avisos))
+    return atualizados, zerados, problemas, sorted(set(avisos.avisos))
 
 
 # ==========================================================================
@@ -1908,16 +1977,26 @@ class Janela(forms.WPFWindow):
         if cabo is None:
             self.BtnLancarCaboEletroduto.IsEnabled = False
             self.ChkRedeEletrodutos.IsEnabled = False
-            self.TxtCaboJsonStatus.Text = u'Importe um JSON com cabo dimensionado'
+            self.TxtCaboJsonStatus.Text = u'Importe um JSON do Phase-Pump com cabo dimensionado'
             self.TxtCaboJsonStatus.Foreground = COR_DICA
         else:
             self.BtnLancarCaboEletroduto.IsEnabled = True
             self.ChkRedeEletrodutos.IsEnabled = True
             param_nome = _nomes_param_secao_fase_a(cabo['secao'])[0]
-            txt = u'Cabo JSON: {} -> {} ({})'.format(cabo['descricao'], param_nome, cabo['qtd'])
+            partes = [u'{} -> {} ({})'.format(cabo['descricao'], param_nome, cabo['qtd'])]
             if cabo['tipo']:
-                txt += u' | {}'.format(cabo['tipo'])
-            self.TxtCaboJsonStatus.Text = txt
+                partes.append(cabo['tipo'])
+            if cabo.get('comprimento_m') is not None:
+                try:
+                    partes.append(u'{:.2f} m'.format(float(cabo['comprimento_m'])).replace(u'.', u','))
+                except Exception:
+                    pass
+            if cabo.get('queda_tensao_pct') is not None:
+                try:
+                    partes.append(u'ΔV: {:.2f}%'.format(float(cabo['queda_tensao_pct'])).replace(u'.', u','))
+                except Exception:
+                    pass
+            self.TxtCaboJsonStatus.Text = u'  |  '.join(partes)
             self.TxtCaboJsonStatus.Foreground = brush('#1E7B4A')
 
     def lancar_cabo_eletroduto_click(self, sender, e):
@@ -2790,8 +2869,28 @@ def _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede):
     if usar_rede:
         eletrodutos = expandir_rede_eletrodutos(eletrodutos)
 
+    limpar_outras = False
+    outras = detectar_outras_bitolas_eletrodutos(eletrodutos, cabo['secao'])
+    if outras:
+        itens = [u'• {} (em {} eletroduto(s))'.format(nome, qtd_el) for nome, qtd_el, _ in outras[:8]]
+        if len(outras) > 8:
+            itens.append(u'• ... e mais {} bitola(s)'.format(len(outras) - 8))
+        msg = (
+            u'Foram encontradas outras bitolas já lançadas nos eletrodutos selecionados:\n\n'
+            u'{}\n\n'
+            u'Deseja apagar (zerar) essas outras bitolas antes de lançar {}?\n\n'
+            u'• Sim: zera as outras bitolas e grava a nova.\n'
+            u'• Não: mantém as outras e grava também a nova.\n'
+            u'• Cancelar: não altera nada.'
+        ).format(u'\n'.join(itens), cabo['descricao'])
+        resp = forms.alert(msg, title=u'Outras bitolas encontradas', yes=True, no=True, cancel=True)
+        if resp is None:
+            return None
+        limpar_outras = bool(resp)
+
     try:
-        atualizados, problemas, avisos = gravar_cabo_eletrodutos(eletrodutos, cabo)
+        atualizados, zerados, problemas, avisos = gravar_cabo_eletrodutos(
+            eletrodutos, cabo, limpar_outras=limpar_outras)
     except Exception as ex:
         return ([u'Não foi possível lançar o cabo nos eletrodutos.'], [(None, erro_amigavel(ex))])
 
@@ -2802,6 +2901,8 @@ def _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede):
     if cabo['tipo']:
         linhas.append(u'{}: {}'.format(PARAM_TIPO_CONDUTOR_ELETRODUTO, cabo['tipo']))
     linhas.append(u'Eletrodutos atualizados: {} de {}'.format(atualizados, len(eletrodutos)))
+    if zerados > 0:
+        linhas.append(u'Outras bitolas zeradas: {} campo(s)'.format(zerados))
     if avisos:
         linhas.append(u'Avisos do Revit: ' + u'; '.join(avisos))
     return (linhas, problemas)
