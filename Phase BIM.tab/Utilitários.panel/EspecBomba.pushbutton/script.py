@@ -1635,7 +1635,7 @@ def criar_ou_atualizar_tabela_eletrodos():
 # ==========================================================================
 class Janela(forms.WPFWindow):
 
-    def __init__(self, bombas, inicial):
+    def __init__(self, bombas, inicial, json_dados=None, usar_rede=True, resultado_inicial=None):
         forms.WPFWindow.__init__(self, XAML_FILE)
         self.rotulos = [b[0] for b in bombas]
         self.bombas = [b[1] for b in bombas]
@@ -1646,9 +1646,11 @@ class Janela(forms.WPFWindow):
         self.problemas = []
         self.tabela_criada = None
         self.abrir_tabela_ao_fechar = None
+        self.pedir_eletrodutos = False
         self.gerado_bomba = None
         self.gerado_quadro = None
         self._cabo_json = None
+        self._ultimo_json_dados = None
         self.campos = {'Tensao': self.TxtTensao, 'Potencia': self.TxtPotencia,
                        'Vazao': self.TxtVazao, 'MCA': self.TxtMCA}
 
@@ -1660,6 +1662,13 @@ class Janela(forms.WPFWindow):
         self.definir_bomba(inicial)
         self.carregar_quadros()
         self.carregar_campos_eletrodos(carregar_qcb=True)
+
+        if hasattr(self, 'ChkRedeEletrodutos'):
+            self.ChkRedeEletrodutos.IsChecked = bool(usar_rede)
+        if json_dados is not None:
+            self._aplicar_json_dados(json_dados, silencioso=True)
+        if resultado_inicial is not None:
+            self.mostrar_resultado(resultado_inicial[0], resultado_inicial[1])
 
         self.CmbBomba.SelectionChanged += self.bomba_mudou
         self.CmbFase.SelectionChanged += self.dado_mudou
@@ -1694,6 +1703,7 @@ class Janela(forms.WPFWindow):
         self.elem_type = doc.GetElement(self.element.GetTypeId())
         self._json_extras = {}
         self._cabo_json = None
+        self._ultimo_json_dados = None
         self._atualizar_status_cabo_json()
         self.ler_dados()
         self.gerar_textos(forcar=True)
@@ -1799,13 +1809,18 @@ class Janela(forms.WPFWindow):
         except Exception as ex:
             forms.alert(u'Não foi possível ler o arquivo JSON:\n{}'.format(ex), title=u'Erro ao importar')
             return
+        self._aplicar_json_dados(dados, silencioso=False)
 
+    def _aplicar_json_dados(self, dados, silencioso=False):
         proj = dados.get('projeto') or {}
         cargas = dados.get('cargas') or []
         carga = cargas[0] if cargas else (dados if isinstance(dados, dict) and 'potenciaHP' in dados else {})
         if not proj and not carga:
-            forms.alert(u'Arquivo JSON sem dados válidos de bomba.', title=u'Aviso')
+            if not silencioso:
+                forms.alert(u'Arquivo JSON sem dados válidos de bomba.', title=u'Aviso')
             return
+
+        self._ultimo_json_dados = dados
 
         def fmt_num_br(val, casas=None):
             if val is None or val == u'':
@@ -1868,6 +1883,9 @@ class Janela(forms.WPFWindow):
         self.atualizar_campos()
         self.atualizar_previa_eletrodos()
 
+        if silencioso:
+            return
+
         resumo = [u'Dados importados com sucesso!']
         if modelo:
             resumo.append(u'• Modelo: {} {}'.format(fab, modelo))
@@ -1908,68 +1926,9 @@ class Janela(forms.WPFWindow):
             forms.alert(u'Importe primeiro um arquivo .json do Phase-Pump com o cabo dimensionado.',
                         title=NOME_FERRAMENTA)
             return
-
-        refs = None
-        self.Hide()
-        try:
-            prompt = u'Selecione o(s) eletroduto(s) para lançar {} e clique em Concluir (ESC cancela)'.format(
-                cabo['descricao'])
-            refs = uidoc.Selection.PickObjects(
-                UI.Selection.ObjectType.Element,
-                FiltroEletroduto(),
-                prompt
-            )
-        except Exception as ex:
-            if OperationCanceledException is not None and isinstance(ex, OperationCanceledException):
-                return
-            if 'cancel' in to_text(ex).lower() or 'abort' in to_text(ex).lower():
-                return
-            forms.alert(u'Não foi possível selecionar os eletrodutos:\n{}'.format(erro_amigavel(ex)),
-                        title=NOME_FERRAMENTA)
-            return
-        finally:
-            self.Show()
-            self.Activate()
-
-        if not refs:
-            return
-
-        vistos = set()
-        eletrodutos = []
-        for r in refs:
-            el = doc.GetElement(r.ElementId)
-            if el is None:
-                continue
-            eid = eid_value(el.Id)
-            if eid not in vistos:
-                vistos.add(eid)
-                eletrodutos.append(el)
-
-        if not eletrodutos:
-            return
-
-        if getattr(self, 'ChkRedeEletrodutos', None) is not None and self.ChkRedeEletrodutos.IsChecked == True:
-            eletrodutos = expandir_rede_eletrodutos(eletrodutos)
-
-        try:
-            atualizados, problemas, avisos = gravar_cabo_eletrodutos(eletrodutos, cabo)
-        except Exception as ex:
-            self.mostrar_resultado(
-                [u'Não foi possível lançar o cabo nos eletrodutos.'],
-                [(None, erro_amigavel(ex))]
-            )
-            return
-
-        param_nome = _nomes_param_secao_fase_a(cabo['secao'])[0]
-        linhas = [
-            u'Cabo: {} ({} = {})'.format(cabo['descricao'], param_nome, cabo['qtd']),
-        ]
-        if cabo['tipo']:
-            linhas.append(u'{}: {}'.format(PARAM_TIPO_CONDUTOR_ELETRODUTO, cabo['tipo']))
-        linhas.append(u'Eletrodutos atualizados: {} de {}'.format(atualizados, len(eletrodutos)))
-        if avisos:
-            linhas.append(u'Avisos do Revit: ' + u'; '.join(avisos))
-        self.mostrar_resultado(linhas, problemas)
+        # Fecha o ShowDialog() antes de chamar PickObjects para evitar conflito com o loop modal do Revit
+        self.pedir_eletrodutos = True
+        self.Close()
 
     def dado_mudou(self, sender, e):
         if not self.carregando:
@@ -2779,6 +2738,8 @@ class Janela(forms.WPFWindow):
             forms.alert(u'Não foi possível salvar o TXT:\n{}\n\n{}'.format(caminho, ex), title=u'Erro')
 
     def ao_fechar(self, sender, e):
+        if getattr(self, 'pedir_eletrodutos', False):
+            return
         if self.alteracoes() and not forms.alert(
                 u'Os dados editados ainda não foram gravados. Fechar mesmo assim?',
                 title=u'Dados não gravados', yes=True, no=True):
@@ -2788,6 +2749,64 @@ class Janela(forms.WPFWindow):
 # ==========================================================================
 # 7. MAIN
 # ==========================================================================
+def _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede):
+    """Executa PickObjects e gravação fora de qualquer janela WPF modal."""
+    if cabo is None:
+        return None
+
+    refs = None
+    try:
+        prompt = u'Selecione o(s) eletroduto(s) para lançar {} e clique em Concluir (ESC cancela)'.format(
+            cabo['descricao'])
+        refs = uidoc.Selection.PickObjects(
+            UI.Selection.ObjectType.Element,
+            FiltroEletroduto(),
+            prompt
+        )
+    except Exception as ex:
+        if OperationCanceledException is not None and isinstance(ex, OperationCanceledException):
+            return None
+        if 'cancel' in to_text(ex).lower() or 'abort' in to_text(ex).lower():
+            return None
+        return ([u'Não foi possível selecionar os eletrodutos.'], [(None, erro_amigavel(ex))])
+
+    if not refs:
+        return None
+
+    vistos = set()
+    eletrodutos = []
+    for r in refs:
+        el = doc.GetElement(r.ElementId)
+        if el is None:
+            continue
+        eid = eid_value(el.Id)
+        if eid not in vistos:
+            vistos.add(eid)
+            eletrodutos.append(el)
+
+    if not eletrodutos:
+        return None
+
+    if usar_rede:
+        eletrodutos = expandir_rede_eletrodutos(eletrodutos)
+
+    try:
+        atualizados, problemas, avisos = gravar_cabo_eletrodutos(eletrodutos, cabo)
+    except Exception as ex:
+        return ([u'Não foi possível lançar o cabo nos eletrodutos.'], [(None, erro_amigavel(ex))])
+
+    param_nome = _nomes_param_secao_fase_a(cabo['secao'])[0]
+    linhas = [
+        u'Cabo: {} ({} = {})'.format(cabo['descricao'], param_nome, cabo['qtd']),
+    ]
+    if cabo['tipo']:
+        linhas.append(u'{}: {}'.format(PARAM_TIPO_CONDUTOR_ELETRODUTO, cabo['tipo']))
+    linhas.append(u'Eletrodutos atualizados: {} de {}'.format(atualizados, len(eletrodutos)))
+    if avisos:
+        linhas.append(u'Avisos do Revit: ' + u'; '.join(avisos))
+    return (linhas, problemas)
+
+
 def main():
     if doc is None or doc.IsFamilyDocument:
         forms.alert(u'Abra um projeto do Revit (não uma família) para usar esta ferramenta.', exitscript=True)
@@ -2804,13 +2823,35 @@ def main():
         if eid_value(el.Id) in selecionados:
             inicial = i
             break
-    janela = Janela(bombas, inicial)
-    janela.ShowDialog()
-    if janela.abrir_tabela_ao_fechar is not None:
-        try:
-            uidoc.ActiveView = janela.abrir_tabela_ao_fechar
-        except Exception:
-            pass
+
+    json_dados = None
+    usar_rede = True
+    resultado_inicial = None
+    while True:
+        janela = Janela(
+            bombas,
+            inicial,
+            json_dados=json_dados,
+            usar_rede=usar_rede,
+            resultado_inicial=resultado_inicial,
+        )
+        janela.ShowDialog()
+        if janela.abrir_tabela_ao_fechar is not None:
+            try:
+                uidoc.ActiveView = janela.abrir_tabela_ao_fechar
+            except Exception:
+                pass
+            break
+        if not getattr(janela, 'pedir_eletrodutos', False):
+            break
+
+        if janela.CmbBomba.SelectedIndex >= 0:
+            inicial = janela.CmbBomba.SelectedIndex
+        json_dados = getattr(janela, '_ultimo_json_dados', None)
+        cabo = getattr(janela, '_cabo_json', None)
+        usar_rede = (getattr(janela, 'ChkRedeEletrodutos', None) is not None
+                     and janela.ChkRedeEletrodutos.IsChecked == True)
+        resultado_inicial = _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede)
 
 
 if __name__ == '__main__':
