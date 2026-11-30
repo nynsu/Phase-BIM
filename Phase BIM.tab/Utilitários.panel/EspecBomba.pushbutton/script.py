@@ -729,6 +729,65 @@ def _localizar_param_eletroduto(el, nomes):
     return None
 
 
+def _conectores_elemento(el):
+    """Retorna os conectores de um eletroduto (MEPCurve) ou conexão (FamilyInstance)."""
+    cm = getattr(el, 'ConnectorManager', None)
+    if cm is None:
+        mep = getattr(el, 'MEPModel', None)
+        if mep is not None:
+            cm = getattr(mep, 'ConnectorManager', None)
+    if cm is None:
+        return []
+    conns = getattr(cm, 'Connectors', None)
+    return list(conns) if conns is not None else []
+
+
+def expandir_rede_eletrodutos(eletrodutos_iniciais):
+    """A partir dos eletrodutos selecionados, percorre conexões (OST_ConduitFitting)
+    e retorna todos os eletrodutos (OST_Conduit) conectados em sequência."""
+    cat_conduit = int(DB.BuiltInCategory.OST_Conduit)
+    cat_fitting = int(DB.BuiltInCategory.OST_ConduitFitting)
+    visitados = set()
+    fila = []
+    resultado = []
+    res_ids = set()
+
+    for el in eletrodutos_iniciais:
+        eid = eid_value(el.Id)
+        if eid not in visitados:
+            visitados.add(eid)
+            fila.append(el)
+            if el.Category is not None and eid_value(el.Category.Id) == cat_conduit:
+                res_ids.add(eid)
+                resultado.append(el)
+
+    idx = 0
+    while idx < len(fila):
+        atual = fila[idx]
+        idx += 1
+        for conn in _conectores_elemento(atual):
+            refs = getattr(conn, 'AllRefs', None)
+            if refs is None:
+                continue
+            for ref_conn in refs:
+                owner = getattr(ref_conn, 'Owner', None)
+                if owner is None or owner.Category is None:
+                    continue
+                oid = eid_value(owner.Id)
+                if oid in visitados:
+                    continue
+                cat_id = eid_value(owner.Category.Id)
+                if cat_id not in (cat_conduit, cat_fitting):
+                    continue
+                visitados.add(oid)
+                fila.append(owner)
+                if cat_id == cat_conduit and oid not in res_ids:
+                    res_ids.add(oid)
+                    resultado.append(owner)
+
+    return resultado
+
+
 def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
     """Grava a quantidade de cabos em Xmm²_Fase A e o tipo em 'Tipo de Condutor' nos eletrodutos."""
     cands_sec = _nomes_param_secao_fase_a(cabo_info['secao'])
@@ -1830,10 +1889,12 @@ class Janela(forms.WPFWindow):
             return
         if cabo is None:
             self.BtnLancarCaboEletroduto.IsEnabled = False
+            self.ChkRedeEletrodutos.IsEnabled = False
             self.TxtCaboJsonStatus.Text = u'Importe um JSON com cabo dimensionado'
             self.TxtCaboJsonStatus.Foreground = COR_DICA
         else:
             self.BtnLancarCaboEletroduto.IsEnabled = True
+            self.ChkRedeEletrodutos.IsEnabled = True
             param_nome = _nomes_param_secao_fase_a(cabo['secao'])[0]
             txt = u'Cabo JSON: {} -> {} ({})'.format(cabo['descricao'], param_nome, cabo['qtd'])
             if cabo['tipo']:
@@ -1851,7 +1912,7 @@ class Janela(forms.WPFWindow):
         refs = None
         self.Hide()
         try:
-            prompt = u'Selecione os eletrodutos para lançar {} e clique em Concluir (ESC cancela)'.format(
+            prompt = u'Selecione o(s) eletroduto(s) para lançar {} e clique em Concluir (ESC cancela)'.format(
                 cabo['descricao'])
             refs = uidoc.Selection.PickObjects(
                 UI.Selection.ObjectType.Element,
@@ -1886,6 +1947,9 @@ class Janela(forms.WPFWindow):
 
         if not eletrodutos:
             return
+
+        if getattr(self, 'ChkRedeEletrodutos', None) is not None and self.ChkRedeEletrodutos.IsChecked == True:
+            eletrodutos = expandir_rede_eletrodutos(eletrodutos)
 
         try:
             atualizados, problemas, avisos = gravar_cabo_eletrodutos(eletrodutos, cabo)

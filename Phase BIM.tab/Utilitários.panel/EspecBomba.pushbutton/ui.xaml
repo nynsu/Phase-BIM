@@ -862,7 +862,10 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="BtnLancarCaboEletroduto" Content="Lançar cabo no eletroduto" IsEnabled="False"
                         ToolTip="Importe um JSON do Phase-Pump com cabo dimensionado para selecionar os eletrodutos no Revit e preencher Xmm²_Fase A e Tipo de Condutor"/>
-                <TextBlock x:Name="TxtCaboJsonStatus" Style="{StaticResource Dica}" VerticalAlignment="Center" Margin="6,0,0,0"
+                <CheckBox x:Name="ChkRedeEletrodutos" Content="Rede conectada" IsChecked="True" IsEnabled="False"
+                          VerticalAlignment="Center" Margin="4,0,6,0"
+                          ToolTip="Inclui automaticamente toda a sequência de eletrodutos conectados ao trecho clicado (como o Tab no Revit)"/>
+                <TextBlock x:Name="TxtCaboJsonStatus" Style="{StaticResource Dica}" VerticalAlignment="Center" Margin="4,0,0,0"
                            Text="Importe um JSON com cabo dimensionado"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
