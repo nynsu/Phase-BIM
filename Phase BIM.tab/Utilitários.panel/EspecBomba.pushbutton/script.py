@@ -802,11 +802,11 @@ def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
         for el in eletrodutos:
             p_sec = _localizar_param_eletroduto(el, cands_sec)
             if p_sec is None:
-                problemas.append(LinhaProblema(
+                problemas.append((
                     el, u'Parâmetro "{}" não encontrado no eletroduto.'.format(cands_sec[0])))
                 continue
             if p_sec.IsReadOnly:
-                problemas.append(LinhaProblema(
+                problemas.append((
                     el, u'Parâmetro "{}" é somente leitura.'.format(p_sec.Definition.Name)))
                 continue
 
@@ -818,30 +818,30 @@ def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
                 else:
                     ok = p_sec.Set(to_text(qtd))
                 if not ok:
-                    problemas.append(LinhaProblema(
+                    problemas.append((
                         el, u'O Revit não aceitou o valor {} em "{}".'.format(qtd, p_sec.Definition.Name)))
                     continue
             except Exception as ex:
-                problemas.append(LinhaProblema(
+                problemas.append((
                     el, u'Erro ao gravar "{}": {}'.format(p_sec.Definition.Name, erro_amigavel(ex))))
                 continue
 
             if tipo_txt:
                 p_tipo = _localizar_param_eletroduto(el, [PARAM_TIPO_CONDUTOR_ELETRODUTO])
                 if p_tipo is None:
-                    problemas.append(LinhaProblema(
+                    problemas.append((
                         el, u'Quantidade gravada, mas "{}" não foi encontrado.'.format(
                             PARAM_TIPO_CONDUTOR_ELETRODUTO)))
                     atualizados += 1
                     continue
                 if p_tipo.IsReadOnly:
-                    problemas.append(LinhaProblema(
+                    problemas.append((
                         el, u'Quantidade gravada, mas "{}" é somente leitura.'.format(
                             PARAM_TIPO_CONDUTOR_ELETRODUTO)))
                     atualizados += 1
                     continue
                 if not p_tipo.Set(tipo_txt):
-                    problemas.append(LinhaProblema(
+                    problemas.append((
                         el, u'Quantidade gravada, mas o Revit não aceitou "{}" em "{}".'.format(
                             tipo_txt, PARAM_TIPO_CONDUTOR_ELETRODUTO)))
                     atualizados += 1
@@ -1955,10 +1955,8 @@ class Janela(forms.WPFWindow):
             atualizados, problemas, avisos = gravar_cabo_eletrodutos(eletrodutos, cabo)
         except Exception as ex:
             self.mostrar_resultado(
-                u'Não foi possível lançar o cabo nos eletrodutos.',
-                [LinhaProblema(None, erro_amigavel(ex))],
-                [],
-                titulo=u'Erro no lançamento'
+                [u'Não foi possível lançar o cabo nos eletrodutos.'],
+                [(None, erro_amigavel(ex))]
             )
             return
 
@@ -1969,8 +1967,9 @@ class Janela(forms.WPFWindow):
         if cabo['tipo']:
             linhas.append(u'{}: {}'.format(PARAM_TIPO_CONDUTOR_ELETRODUTO, cabo['tipo']))
         linhas.append(u'Eletrodutos atualizados: {} de {}'.format(atualizados, len(eletrodutos)))
-        titulo = u'Concluído' if not problemas else u'Concluído com avisos'
-        self.mostrar_resultado(u'\n'.join(linhas), problemas, avisos, titulo=titulo)
+        if avisos:
+            linhas.append(u'Avisos do Revit: ' + u'; '.join(avisos))
+        self.mostrar_resultado(linhas, problemas)
 
     def dado_mudou(self, sender, e):
         if not self.carregando:
