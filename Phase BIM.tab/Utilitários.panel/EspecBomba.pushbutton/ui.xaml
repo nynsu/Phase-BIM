@@ -859,6 +859,12 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnLancarCaboEletroduto" Content="Lançar cabo no eletroduto" IsEnabled="False"
+                        ToolTip="Importe um JSON do Phase-Pump com cabo dimensionado para selecionar os eletrodutos no Revit e preencher Xmm²_Fase A e Tipo de Condutor"/>
+                <TextBlock x:Name="TxtCaboJsonStatus" Style="{StaticResource Dica}" VerticalAlignment="Center" Margin="6,0,0,0"
+                           Text="Importe um JSON com cabo dimensionado"/>
+            </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="BtnGravarTodos" Content="Gravar Todos (Dados + Bomba + Quadro)" Style="{StaticResource Principal}" MinWidth="160" ToolTip="Atalho: Ctrl+Enter"/>
                 <Button x:Name="BtnCancelar" Content="Cancelar" Margin="0" ToolTip="Atalho: Esc"/>

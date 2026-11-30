@@ -51,6 +51,11 @@ from System.Windows.Media import Brushes, Color, SolidColorBrush
 
 from pyrevit import revit, DB, forms, script
 
+try:
+    from Autodesk.Revit.Exceptions import OperationCanceledException
+except Exception:
+    OperationCanceledException = None
+
 doc = revit.doc
 uidoc = revit.uidoc
 
@@ -618,6 +623,180 @@ def calcular_distancia_metros(el1, el2):
     dz = p2.Z - p1.Z
     dist_calculada_pes = math.sqrt(dx * dx + dy * dy) + abs(dz)
     return (dist_calculada_pes * 0.3048) * 1.05
+
+
+# ==========================================================================
+# 4A. CABO DIMENSIONADO NOS ELETRODUTOS (JSON PHASE-PUMP)
+# ==========================================================================
+PARAM_TIPO_CONDUTOR_ELETRODUTO = u'Tipo de Condutor'
+
+
+class FiltroEletroduto(DB.Selection.ISelectionFilter):
+    """Permite selecionar apenas eletrodutos (OST_Conduit) na vista."""
+
+    def AllowElement(self, elem):
+        try:
+            return (elem is not None and elem.Category is not None
+                    and eid_value(elem.Category.Id) == int(DB.BuiltInCategory.OST_Conduit))
+        except Exception:
+            return False
+
+    def AllowReference(self, reference, position):
+        return False
+
+
+def extrair_cabo_json(dados, carga):
+    """Extrai o cabo dimensionado do JSON do Phase-Pump.
+    Retorna dict {'secao', 'qtd', 'tipo', 'descricao', 'comprimento_m', 'queda_tensao_pct'} ou None.
+    """
+    cabo_obj = (carga.get('cabo') if isinstance(carga, dict) else None) or (
+        dados.get('cabo') if isinstance(dados, dict) else None) or {}
+    if not isinstance(cabo_obj, dict):
+        cabo_obj = {}
+
+    secao_raw = cabo_obj.get('secao_mm2')
+    if secao_raw is None and isinstance(carga, dict):
+        secao_raw = carga.get('bitolaMm2')
+    if secao_raw is None and isinstance(dados, dict):
+        secao_raw = dados.get('bitolaMm2')
+    if secao_raw is None:
+        return None
+
+    try:
+        secao = float(to_text(secao_raw).replace(u',', u'.'))
+    except Exception:
+        return None
+    if secao <= 0:
+        return None
+
+    qtd = None
+    for fonte in (cabo_obj.get('condutores'), cabo_obj.get('descricao')):
+        m = re.search(r'(\d+)', to_text(fonte))
+        if m:
+            try:
+                qtd = int(m.group(1))
+                break
+            except Exception:
+                pass
+    if qtd is None and isinstance(carga, dict):
+        fases = carga.get('fases')
+        if fases in (3, '3'):
+            qtd = 3
+        elif fases in (1, '1'):
+            qtd = 2
+    if qtd is None or qtd <= 0:
+        return None
+
+    tipo = to_text(cabo_obj.get('tipo') or u'').strip()
+    desc = to_text(cabo_obj.get('descricao') or u'').strip()
+    if not desc:
+        sec_txt = u'{:.1f}'.format(secao).replace(u'.', u',')
+        desc = u'{}x {} mm²'.format(qtd, sec_txt)
+
+    return {
+        'secao': secao,
+        'qtd': qtd,
+        'tipo': tipo,
+        'descricao': desc,
+        'comprimento_m': cabo_obj.get('comprimento_m'),
+        'queda_tensao_pct': cabo_obj.get('queda_tensao_pct'),
+    }
+
+
+def _nomes_param_secao_fase_a(secao):
+    """Candidatos de nome do parâmetro no eletroduto, ex.: '4,0mm²_Fase A'."""
+    virg_1 = u'{:.1f}'.format(float(secao)).replace(u'.', u',')
+    cands = [
+        u'{}mm²_Fase A'.format(virg_1),
+        u'{} mm²_Fase A'.format(virg_1),
+    ]
+    if abs(float(secao) - round(float(secao))) < 1e-6:
+        inteiro = to_text(int(round(float(secao))))
+        cands.append(u'{}mm²_Fase A'.format(inteiro))
+        cands.append(u'{} mm²_Fase A'.format(inteiro))
+    return cands
+
+
+def _localizar_param_eletroduto(el, nomes):
+    tipo = doc.GetElement(el.GetTypeId())
+    for holder in (el, tipo):
+        if holder is None:
+            continue
+        for nome in nomes:
+            p = holder.LookupParameter(nome)
+            if p is not None:
+                return p
+    return None
+
+
+def gravar_cabo_eletrodutos(eletrodutos, cabo_info):
+    """Grava a quantidade de cabos em Xmm²_Fase A e o tipo em 'Tipo de Condutor' nos eletrodutos."""
+    cands_sec = _nomes_param_secao_fase_a(cabo_info['secao'])
+    qtd = int(cabo_info['qtd'])
+    tipo_txt = to_text(cabo_info.get('tipo') or u'').strip()
+
+    t, avisos = transacao(u'{} - Cabo no Eletroduto'.format(NOME_FERRAMENTA))
+    t.Start()
+    atualizados = 0
+    problemas = []
+    try:
+        for el in eletrodutos:
+            p_sec = _localizar_param_eletroduto(el, cands_sec)
+            if p_sec is None:
+                problemas.append(LinhaProblema(
+                    el, u'Parâmetro "{}" não encontrado no eletroduto.'.format(cands_sec[0])))
+                continue
+            if p_sec.IsReadOnly:
+                problemas.append(LinhaProblema(
+                    el, u'Parâmetro "{}" é somente leitura.'.format(p_sec.Definition.Name)))
+                continue
+
+            try:
+                if p_sec.StorageType == DB.StorageType.Integer:
+                    ok = p_sec.Set(qtd)
+                elif p_sec.StorageType == DB.StorageType.Double:
+                    ok = p_sec.Set(float(qtd))
+                else:
+                    ok = p_sec.Set(to_text(qtd))
+                if not ok:
+                    problemas.append(LinhaProblema(
+                        el, u'O Revit não aceitou o valor {} em "{}".'.format(qtd, p_sec.Definition.Name)))
+                    continue
+            except Exception as ex:
+                problemas.append(LinhaProblema(
+                    el, u'Erro ao gravar "{}": {}'.format(p_sec.Definition.Name, erro_amigavel(ex))))
+                continue
+
+            if tipo_txt:
+                p_tipo = _localizar_param_eletroduto(el, [PARAM_TIPO_CONDUTOR_ELETRODUTO])
+                if p_tipo is None:
+                    problemas.append(LinhaProblema(
+                        el, u'Quantidade gravada, mas "{}" não foi encontrado.'.format(
+                            PARAM_TIPO_CONDUTOR_ELETRODUTO)))
+                    atualizados += 1
+                    continue
+                if p_tipo.IsReadOnly:
+                    problemas.append(LinhaProblema(
+                        el, u'Quantidade gravada, mas "{}" é somente leitura.'.format(
+                            PARAM_TIPO_CONDUTOR_ELETRODUTO)))
+                    atualizados += 1
+                    continue
+                if not p_tipo.Set(tipo_txt):
+                    problemas.append(LinhaProblema(
+                        el, u'Quantidade gravada, mas o Revit não aceitou "{}" em "{}".'.format(
+                            tipo_txt, PARAM_TIPO_CONDUTOR_ELETRODUTO)))
+                    atualizados += 1
+                    continue
+
+            atualizados += 1
+
+        if t.Commit() != DB.TransactionStatus.Committed:
+            raise Exception(u'O Revit não confirmou a gravação nos eletrodutos.')
+    except Exception:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        raise
+    return atualizados, problemas, sorted(set(avisos.avisos))
 
 
 # ==========================================================================
@@ -1410,6 +1589,7 @@ class Janela(forms.WPFWindow):
         self.abrir_tabela_ao_fechar = None
         self.gerado_bomba = None
         self.gerado_quadro = None
+        self._cabo_json = None
         self.campos = {'Tensao': self.TxtTensao, 'Potencia': self.TxtPotencia,
                        'Vazao': self.TxtVazao, 'MCA': self.TxtMCA}
 
@@ -1432,6 +1612,7 @@ class Janela(forms.WPFWindow):
         self.BtnGravarBomba.Click += lambda s, e: self.executar(['bomba'])
         self.BtnGravarQuadro.Click += lambda s, e: self.executar(['quadro'])
         self.BtnLancarSensores.Click += self.lancar_sensores_click
+        self.BtnLancarCaboEletroduto.Click += self.lancar_cabo_eletroduto_click
         self.BtnGravarTodos.Click += self.fazer_selecionados
         self.BtnImportarJson.Click += self.importar_json
         self.BtnCancelar.Click += lambda s, e: self.Close()
@@ -1453,6 +1634,8 @@ class Janela(forms.WPFWindow):
         self.element = self.bombas[indice]
         self.elem_type = doc.GetElement(self.element.GetTypeId())
         self._json_extras = {}
+        self._cabo_json = None
+        self._atualizar_status_cabo_json()
         self.ler_dados()
         self.gerar_textos(forcar=True)
         self.atualizar_bomba()
@@ -1619,6 +1802,10 @@ class Janela(forms.WPFWindow):
         if corr_txt is not None:
             self._json_extras[u'Corrente_Datasheet'] = (u'Corrente_Datasheet (A)', corr_txt)
 
+        # 6) Cabo dimensionado (Phase-Pump) para lançamento em eletrodutos
+        self._cabo_json = extrair_cabo_json(dados, carga)
+        self._atualizar_status_cabo_json()
+
         self.atualizar_campos()
         self.atualizar_previa_eletrodos()
 
@@ -1629,8 +1816,97 @@ class Janela(forms.WPFWindow):
             resumo.append(u'• Corrente_Datasheet: {} A (será gravada ao salvar Dados)'.format(corr_txt))
         if ne_txt is not None and nd_txt is not None:
             resumo.append(u'• Níveis do poço: NE = {} m | ND = {} m'.format(ne_txt, nd_txt))
+        if self._cabo_json is not None:
+            c_txt = self._cabo_json['descricao']
+            if self._cabo_json['tipo']:
+                c_txt = u'{} ({})'.format(c_txt, self._cabo_json['tipo'])
+            resumo.append(u'• Cabo dimensionado: {} (use "Lançar cabo no eletroduto")'.format(c_txt))
         resumo.append(u'\nConfira os campos e clique em "Gravar Todos" (ou "Gravar dados").')
         forms.alert(u'\n'.join(resumo), title=u'Importar JSON')
+
+    def _atualizar_status_cabo_json(self):
+        cabo = getattr(self, '_cabo_json', None)
+        if not hasattr(self, 'BtnLancarCaboEletroduto'):
+            return
+        if cabo is None:
+            self.BtnLancarCaboEletroduto.IsEnabled = False
+            self.TxtCaboJsonStatus.Text = u'Importe um JSON com cabo dimensionado'
+            self.TxtCaboJsonStatus.Foreground = COR_DICA
+        else:
+            self.BtnLancarCaboEletroduto.IsEnabled = True
+            param_nome = _nomes_param_secao_fase_a(cabo['secao'])[0]
+            txt = u'Cabo JSON: {} -> {} ({})'.format(cabo['descricao'], param_nome, cabo['qtd'])
+            if cabo['tipo']:
+                txt += u' | {}'.format(cabo['tipo'])
+            self.TxtCaboJsonStatus.Text = txt
+            self.TxtCaboJsonStatus.Foreground = brush('#1E7B4A')
+
+    def lancar_cabo_eletroduto_click(self, sender, e):
+        cabo = getattr(self, '_cabo_json', None)
+        if cabo is None:
+            forms.alert(u'Importe primeiro um arquivo .json do Phase-Pump com o cabo dimensionado.',
+                        title=NOME_FERRAMENTA)
+            return
+
+        refs = None
+        self.Hide()
+        try:
+            prompt = u'Selecione os eletrodutos para lançar {} e clique em Concluir (ESC cancela)'.format(
+                cabo['descricao'])
+            refs = uidoc.Selection.PickObjects(
+                DB.Selection.ObjectType.Element,
+                FiltroEletroduto(),
+                prompt
+            )
+        except Exception as ex:
+            if OperationCanceledException is not None and isinstance(ex, OperationCanceledException):
+                return
+            if 'cancel' in to_text(ex).lower() or 'abort' in to_text(ex).lower():
+                return
+            forms.alert(u'Não foi possível selecionar os eletrodutos:\n{}'.format(erro_amigavel(ex)),
+                        title=NOME_FERRAMENTA)
+            return
+        finally:
+            self.Show()
+            self.Activate()
+
+        if not refs:
+            return
+
+        vistos = set()
+        eletrodutos = []
+        for r in refs:
+            el = doc.GetElement(r.ElementId)
+            if el is None:
+                continue
+            eid = eid_value(el.Id)
+            if eid not in vistos:
+                vistos.add(eid)
+                eletrodutos.append(el)
+
+        if not eletrodutos:
+            return
+
+        try:
+            atualizados, problemas, avisos = gravar_cabo_eletrodutos(eletrodutos, cabo)
+        except Exception as ex:
+            self.mostrar_resultado(
+                u'Não foi possível lançar o cabo nos eletrodutos.',
+                [LinhaProblema(None, erro_amigavel(ex))],
+                [],
+                titulo=u'Erro no lançamento'
+            )
+            return
+
+        param_nome = _nomes_param_secao_fase_a(cabo['secao'])[0]
+        linhas = [
+            u'Cabo: {} ({} = {})'.format(cabo['descricao'], param_nome, cabo['qtd']),
+        ]
+        if cabo['tipo']:
+            linhas.append(u'{}: {}'.format(PARAM_TIPO_CONDUTOR_ELETRODUTO, cabo['tipo']))
+        linhas.append(u'Eletrodutos atualizados: {} de {}'.format(atualizados, len(eletrodutos)))
+        titulo = u'Concluído' if not problemas else u'Concluído com avisos'
+        self.mostrar_resultado(u'\n'.join(linhas), problemas, avisos, titulo=titulo)
 
     def dado_mudou(self, sender, e):
         if not self.carregando:
