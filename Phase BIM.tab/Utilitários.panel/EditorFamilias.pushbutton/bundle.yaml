@@ -1,0 +1,7 @@
+title: |
+  Editor de
+  Famílias
+tooltip: Lista todas as famílias lançadas no projeto, permite pesquisar por categoria/nome e editar parâmetros de Tipo e Instância em lote.
+author: Nynsu
+context: doc-project
+min_revit_version: 2026

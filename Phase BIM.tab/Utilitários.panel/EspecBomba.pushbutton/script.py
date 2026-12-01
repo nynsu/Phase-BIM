@@ -1450,6 +1450,96 @@ def garantir_sensores_nivel(bomba):
     return criados, sorted(set(avisos.avisos))
 
 
+def sensores_existentes_bomba(bomba):
+    """Retorna lista de ElementId dos sensores de nível já lançados para esta bomba."""
+    ids = []
+    if bomba is None:
+        return ids
+    tags = set(_tag_sensor_bomba(etapa, bomba) for etapa in ETAPAS_SENSORES)
+    instancias = (DB.FilteredElementCollector(doc)
+                  .OfClass(DB.FamilyInstance)
+                  .WhereElementIsNotElementType())
+    for inst in instancias:
+        try:
+            p_com = inst.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
+            txt = to_text(p_com.AsString()).strip() if p_com and p_com.HasValue else u''
+            if txt in tags:
+                ids.append(inst.Id)
+        except Exception:
+            pass
+    return ids
+
+
+def remover_sensores_nivel(bomba):
+    """Remove os sensores de nível lançados para esta bomba."""
+    ids = sensores_existentes_bomba(bomba)
+    if not ids:
+        return 0, []
+    t, avisos = transacao(u'{} - Remover Sensores'.format(NOME_FERRAMENTA))
+    t.Start()
+    try:
+        col = List[DB.ElementId]()
+        for eid in ids:
+            col.Add(eid)
+        doc.Delete(col)
+        if t.Commit() != DB.TransactionStatus.Committed:
+            raise Exception(u'O Revit não confirmou a remoção dos sensores.')
+    except Exception:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        raise
+    return len(ids), sorted(set(avisos.avisos))
+
+
+def info_circuito_bomba(bomba):
+    """Retorna (tensao_v, polos) do primeiro circuito elétrico conectado à bomba, ou (None, None)."""
+    if bomba is None:
+        return None, None
+    try:
+        mep = getattr(bomba, 'MEPModel', None)
+        if mep is None:
+            return None, None
+        sistemas = mep.GetElectricalSystems()
+        if not sistemas:
+            return None, None
+        for sys_el in sistemas:
+            tensao_v = None
+            polos = None
+            p_v = sys_el.get_Parameter(DB.BuiltInParameter.RBS_ELEC_VOLTAGE)
+            if p_v is not None and p_v.HasValue:
+                try:
+                    tensao_v = DB.UnitUtils.ConvertFromInternalUnits(
+                        p_v.AsDouble(), DB.UnitTypeId.Volts)
+                except Exception:
+                    tensao_v = None
+            try:
+                polos = int(sys_el.PolesNumber)
+            except Exception:
+                polos = None
+            if tensao_v is not None or polos is not None:
+                return tensao_v, polos
+    except Exception:
+        pass
+    return None, None
+
+
+def quadro_conectado_bomba(bomba):
+    """Retorna o ElementId do quadro (BaseEquipment) conectado eletricamente à bomba, ou None."""
+    if bomba is None:
+        return None
+    try:
+        mep = getattr(bomba, 'MEPModel', None)
+        if mep is None:
+            return None
+        for sys_el in mep.GetElectricalSystems():
+            base = getattr(sys_el, 'BaseEquipment', None)
+            if base is not None:
+                return base.Id
+    except Exception:
+        pass
+    return None
+
+
 def _configurar_formato_metros(field):
     try:
         fmt = field.GetFormatOptions()
@@ -1726,11 +1816,14 @@ class Janela(forms.WPFWindow):
         self.TxtContexto.Text = u'Projeto ativo: {}'.format(doc.Title)
         self.TxtBombasTotal.Text = (u'1 bomba no projeto' if len(self.bombas) == 1
                                      else u'{} bombas no projeto'.format(len(self.bombas)))
-        self.CmbBomba.ItemsSource = self.rotulos
-        self.CmbBomba.SelectedIndex = inicial
+        self.rotulos_base = list(self.rotulos)
+        self.atualizar_lista_bombas(selecionar_indice=inicial)
         self.definir_bomba(inicial)
         self.carregar_quadros()
         self.carregar_campos_eletrodos(carregar_qcb=True)
+        self.atualizar_status_sensores()
+        self.atualizar_aviso_circuito()
+        self.atualizar_destaque_cards()
 
         if hasattr(self, 'ChkRedeEletrodutos'):
             self.ChkRedeEletrodutos.IsChecked = bool(usar_rede)
@@ -1744,11 +1837,16 @@ class Janela(forms.WPFWindow):
         self.TxtFase.TextChanged += self.dado_mudou
         for ctrl in self.campos.values():
             ctrl.TextChanged += self.dado_mudou
+        self.TxtBombaNovo.TextChanged += lambda s, e: self.atualizar_destaque_cards()
+        self.TxtQuadroNovo.TextChanged += lambda s, e: self.atualizar_destaque_cards()
         self.CmbQuadros.SelectionChanged += lambda s, e: self.atualizar_quadro()
+        self.BtnZoomBomba.Click += lambda s, e: self.zoom_elemento(self.element, u'bomba')
+        self.BtnZoomQuadro.Click += lambda s, e: self.zoom_elemento(self.quadro_atual(), u'quadro')
         self.BtnGravarDados.Click += lambda s, e: self.executar(['dados'])
         self.BtnGravarBomba.Click += lambda s, e: self.executar(['bomba'])
         self.BtnGravarQuadro.Click += lambda s, e: self.executar(['quadro'])
         self.BtnLancarSensores.Click += self.lancar_sensores_click
+        self.BtnRemoverSensores.Click += self.remover_sensores_click
         self.BtnLancarCaboEletroduto.Click += self.lancar_cabo_eletroduto_click
         self.BtnGravarTodos.Click += self.fazer_selecionados
         self.BtnImportarJson.Click += self.importar_json
@@ -1778,8 +1876,12 @@ class Janela(forms.WPFWindow):
         self.gerar_textos(forcar=True)
         self.atualizar_bomba()
         if getattr(self, 'quadros', None) is not None:
+            self._selecionar_quadro_para_bomba()
             self.atualizar_quadro()
             self.carregar_campos_eletrodos(carregar_qcb=False)
+        self.atualizar_status_sensores()
+        self.atualizar_aviso_circuito()
+        self.atualizar_destaque_cards()
 
     def bomba_mudou(self, sender, e):
         if self.trocando:
@@ -1825,6 +1927,8 @@ class Janela(forms.WPFWindow):
         self.carregando = False
         self.atualizar_campos()
         self.mostrar_destino_dados()
+        self.atualizar_aviso_circuito()
+        self.atualizar_destaque_cards()
 
     def motivo_bloqueio(self, p):
         if p is None:
@@ -2109,24 +2213,49 @@ class Janela(forms.WPFWindow):
     def carregar_quadros(self):
         lista = coletar_quadros_projeto()
         self.quadros = [q[1] for q in lista]
-        self.CmbQuadros.ItemsSource = [q[0] for q in lista]
+        self.quadros_nomes = [q[0] for q in lista]
+        self.CmbQuadros.ItemsSource = self.quadros_nomes
         if not lista:
             motivo = u'Nenhum quadro compatível no projeto.'
-            for ctrl in (self.CmbQuadros, self.TxtQuadroNovo, self.BtnGravarQuadro,
-                         self.CmbQuadroMarca, self.BtnGravarEletrodos):
+            for ctrl in (self.CmbQuadros, self.BtnZoomQuadro, self.TxtQuadroNovo,
+                         self.BtnGravarQuadro, self.CmbQuadroMarca, self.BtnGravarEletrodos):
                 ctrl.IsEnabled = False
             self.TxtQuadroDestino.Visibility = Visibility.Visible   # aviso importante
             self.BtnGravarTodos.Content = u'Gravar Todos (Dados + Bomba)'
             self.TxtQuadroAtual.Text = SEM_VALOR
             self.TxtQuadroDestino.Text = motivo
             return
-        indice = 0
-        for i, (nome, _) in enumerate(lista):    # prefere QCB ou Bomba no nome
-            if u'qcb' in nome.lower() or u'bomba' in nome.lower():
-                indice = i
-                break
-        self.CmbQuadros.SelectedIndex = indice
+        self._selecionar_quadro_para_bomba()
         self.atualizar_quadro()
+
+    def _selecionar_quadro_para_bomba(self):
+        """Seleciona automaticamente o QCB conectado à bomba ou associado via parâmetro."""
+        if not getattr(self, 'quadros', None):
+            return
+        indice = None
+        qid_circ = quadro_conectado_bomba(self.element)
+        if qid_circ is not None:
+            for i, q in enumerate(self.quadros):
+                if q.Id == qid_circ:
+                    indice = i
+                    break
+        if indice is None and self.element is not None:
+            id_bomba = identificacao_bomba_para_qcb(self.element)
+            for i, q in enumerate(self.quadros):
+                try:
+                    p_assoc = q.LookupParameter(PARAM_BOMBA_ASSOC)
+                    if p_assoc and p_assoc.HasValue and to_text(p_assoc.AsString()).strip() == id_bomba:
+                        indice = i
+                        break
+                except Exception:
+                    pass
+        if indice is None:
+            indice = 0
+            for i, nome in enumerate(getattr(self, 'quadros_nomes', [])):
+                if u'qcb' in nome.lower() or u'bomba' in nome.lower():
+                    indice = i
+                    break
+        self.CmbQuadros.SelectedIndex = indice
 
     def quadro_atual(self):
         i = self.CmbQuadros.SelectedIndex
@@ -2259,6 +2388,8 @@ class Janela(forms.WPFWindow):
                 self.selecionar_marca_quadro(self.marca_sugerida_quadro())
             self.gerar_textos()
             self.carregar_campos_eletrodos(carregar_qcb=True)
+            self.atualizar_status_sensores()
+            self.atualizar_destaque_cards()
 
     # ---------------------------------------------------------------- cabos dos eletrodos
     def carregar_campos_eletrodos(self, carregar_qcb=True):
@@ -2577,6 +2708,138 @@ class Janela(forms.WPFWindow):
                         u'Preencha o dado ou ajuste o texto antes de gravar.').format(nome.lower())
         return None
 
+    def zoom_elemento(self, el, nome):
+        if el is None:
+            forms.alert(u'Nenhum(a) {} selecionado(a).'.format(nome), title=u'Aviso')
+            return
+        try:
+            uidoc.ShowElements(el.Id)
+        except Exception as ex:
+            forms.alert(u'Não foi possível centralizar na vista ativa:\n{}'.format(ex), title=u'Aviso')
+
+    def atualizar_lista_bombas(self, selecionar_indice=None):
+        """Atualiza os rótulos do seletor de bombas com checklist de status."""
+        if not hasattr(self, 'rotulos_base'):
+            self.rotulos_base = list(self.rotulos)
+        if selecionar_indice is None:
+            selecionar_indice = self.CmbBomba.SelectedIndex
+        novos = []
+        for idx, bomba in enumerate(self.bombas):
+            base = self.rotulos_base[idx]
+            p_desc, _ = localizar_descricao(bomba, True)
+            tem_desc = bool(p_desc is not None and to_text(p_desc.AsString()).strip())
+            qtd_sens = 3 - len(sensores_faltantes(bomba))
+            tag_b = u'✓' if tem_desc else u'…'
+            novos.append(u'{}  [Bomba {} | Sens {}/3]'.format(base, tag_b, qtd_sens))
+        trocando_ant = getattr(self, 'trocando', False)
+        self.trocando = True
+        try:
+            self.rotulos = novos
+            self.CmbBomba.ItemsSource = novos
+            if 0 <= selecionar_indice < len(novos):
+                self.CmbBomba.SelectedIndex = selecionar_indice
+        finally:
+            self.trocando = trocando_ant
+
+    def atualizar_status_sensores(self):
+        """Atualiza o texto de status, o rótulo do botão de lançar e a visibilidade de remover."""
+        if not hasattr(self, 'TxtSensoresStatus'):
+            return
+        if self.element is None:
+            self.TxtSensoresStatus.Text = u''
+            self.BtnLancarSensores.Content = u'Lançar sensores'
+            self.BtnLancarSensores.IsEnabled = False
+            self.BtnRemoverSensores.Visibility = Visibility.Collapsed
+            return
+        faltantes = sensores_faltantes(self.element)
+        presentes = 3 - len(faltantes)
+        if presentes == 3:
+            self.TxtSensoresStatus.Text = u'Sensores de nível: 3/3 presentes no projeto'
+            self.TxtSensoresStatus.Foreground = brush('#1E5F4A')
+            self.BtnLancarSensores.Content = u'Sensores (3/3) ✓'
+            self.BtnLancarSensores.IsEnabled = False
+            self.BtnRemoverSensores.Visibility = Visibility.Visible
+        elif presentes > 0:
+            self.TxtSensoresStatus.Text = u'Sensores de nível: {}/3 presentes (faltam: {})'.format(
+                presentes, u', '.join(faltantes))
+            self.TxtSensoresStatus.Foreground = brush('#9A5B00')
+            self.BtnLancarSensores.Content = u'Lançar sensores ({}/3)'.format(presentes)
+            self.BtnLancarSensores.IsEnabled = True
+            self.BtnRemoverSensores.Visibility = Visibility.Visible
+        else:
+            self.TxtSensoresStatus.Text = u'Sensores de nível: 0/3 presentes'
+            self.TxtSensoresStatus.Foreground = COR_DICA
+            self.BtnLancarSensores.Content = u'Lançar sensores (0/3)'
+            self.BtnLancarSensores.IsEnabled = True
+            self.BtnRemoverSensores.Visibility = Visibility.Collapsed
+
+    def atualizar_aviso_circuito(self):
+        """Compara Fase/Tensão do formulário com o circuito elétrico conectado à bomba no Revit."""
+        if not hasattr(self, 'BrdCircuitoAviso'):
+            return
+        tensao_circ, polos_circ = info_circuito_bomba(self.element)
+        if tensao_circ is None and polos_circ is None:
+            self.BrdCircuitoAviso.Visibility = Visibility.Collapsed
+            return
+        divergencias = []
+        raw_fase = self.valor_campo('Fase')
+        fase_form = self.nome_fase(raw_fase).lower()
+        if polos_circ is not None and fase_form:
+            if polos_circ == 3 and u'tri' not in fase_form:
+                divergencias.append(u'circuito é 3 polos (trifásico), mas Fase está "{}"'.format(self.nome_fase(raw_fase)))
+            elif polos_circ in (1, 2) and u'tri' in fase_form:
+                divergencias.append(u'circuito é {} polo(s), mas Fase está "{}"'.format(polos_circ, self.nome_fase(raw_fase)))
+        v_form = valor_numero(self.valor_campo('Tensao'))
+        if tensao_circ is not None and v_form is not None and abs(tensao_circ - v_form) > 15.0:
+            divergencias.append(u'circuito está em {:.0f} V, mas Tensão está {:.0f} V'.format(tensao_circ, v_form))
+        if divergencias:
+            self.TxtCircuitoAviso.Text = u'Atenção (circuito Revit): {}.'.format(u'; '.join(divergencias))
+            self.BrdCircuitoAviso.Visibility = Visibility.Visible
+        else:
+            self.BrdCircuitoAviso.Visibility = Visibility.Collapsed
+
+    def atualizar_destaque_cards(self):
+        """Destaca borda dos cards com alterações não gravadas."""
+        cor_padrao = brush('#C9D2DE')
+        cor_pendente = brush('#D9822B')
+        if hasattr(self, 'GrpDados'):
+            self.GrpDados.BorderBrush = cor_pendente if self.alteracoes() else cor_padrao
+        if hasattr(self, 'GrpBomba'):
+            b_atual = to_text(self.TxtBombaAtual.Text).strip()
+            b_novo = to_text(self.TxtBombaNovo.Text).strip()
+            alterado_b = bool(b_novo) and b_novo != b_atual and b_atual != u'(vazio)'
+            self.GrpBomba.BorderBrush = cor_pendente if (alterado_b or b_atual == u'(vazio)') and bool(b_novo) else cor_padrao
+        if hasattr(self, 'GrpQuadro'):
+            q_atual = to_text(self.TxtQuadroAtual.Text).strip()
+            q_novo = to_text(self.TxtQuadroNovo.Text).strip()
+            self.GrpQuadro.BorderBrush = cor_pendente if bool(q_novo) and q_novo != q_atual else cor_padrao
+
+    def remover_sensores_click(self, sender, e):
+        if self.element is None:
+            return
+        ids = sensores_existentes_bomba(self.element)
+        if not ids:
+            self.atualizar_status_sensores()
+            return
+        if not forms.alert(
+                u'Remover {} sensor(es) de nível ({}) lançados para esta bomba?'
+                .format(len(ids), NOME_FAMILIA_SENSOR),
+                title=u'Confirmar', yes=True, no=True):
+            return
+        linhas = []
+        problemas = []
+        try:
+            qtd, avisos_r = remover_sensores_nivel(self.element)
+            linhas.append(u'Sensores de nível: {} instância(s) removida(s).'.format(qtd))
+            for a in avisos_r:
+                problemas.append((self.element, u'Aviso do Revit: ' + a))
+        except Exception as ex:
+            linhas.append(u'Sensores de nível: NÃO foi possível remover.')
+            problemas.append((self.element, erro_amigavel(ex)))
+        self.atualizar_status_sensores()
+        self.atualizar_lista_bombas()
+        self.mostrar_resultado(linhas, problemas)
+
     def lancar_sensores_click(self, sender, e):
         if self.element is None:
             forms.alert(u'Nenhuma bomba selecionada.', title=u'Aviso')
@@ -2605,6 +2868,8 @@ class Janela(forms.WPFWindow):
         except Exception as ex_s:
             linhas.append(u'Sensores de nível: NÃO foram lançados. Veja o motivo na tabela.')
             problemas.append((self.element, erro_amigavel(ex_s)))
+        self.atualizar_status_sensores()
+        self.atualizar_lista_bombas()
         self.mostrar_resultado(linhas, problemas)
 
     def executar(self, funcoes):
@@ -2747,6 +3012,9 @@ class Janela(forms.WPFWindow):
             self.ler_dados()
         self.atualizar_bomba()
         self.atualizar_quadro()
+        self.atualizar_status_sensores()
+        self.atualizar_lista_bombas()
+        self.atualizar_destaque_cards()
         self.mostrar_resultado(linhas, problemas)
 
     def mostrar_resultado(self, linhas, problemas=None, tabela=None):

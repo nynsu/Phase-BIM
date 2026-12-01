@@ -1,0 +1,7 @@
+title: |
+  Alinhar e
+  Conectar
+tooltip: Seleciona um eletroduto de referência e alinha o segundo eletroduto no mesmo eixo (XY) e elevação (Z), conectando os dois trechos.
+author: Nynsu
+context: doc-project
+min_revit_version: 2026

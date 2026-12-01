@@ -1,0 +1,271 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Phase BIM — Editor de Famílias e Parâmetros"
+        Width="1120" Height="700" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="#F4F6F9"
+        FontFamily="Segoe UI" FontSize="12">
+    <Window.Resources>
+        <Style TargetType="GroupBox">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#C9D2DE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,8"/>
+        </Style>
+        <Style x:Key="Secao" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#1E2A38"/>
+        </Style>
+        <Style x:Key="Rotulo" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="#4A5568"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
+        </Style>
+        <Style x:Key="Dica" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#5A6778"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="11,5"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#B9C4D3"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#1E2A38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style x:Key="Principal" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="#1F5FA8"/>
+            <Setter Property="BorderBrush" Value="#184C87"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- BANNER -->
+        <Border Grid.Row="0" Background="#1E2A38" Padding="14,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Editor de Famílias e Parâmetros" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtContexto" Text="Projeto ativo: —" Foreground="#CBD5E1" FontSize="11.5" Margin="0,2,0,0"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" x:Name="TxtResumoProjeto" Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- CORPO: PAINEL DUPLO -->
+        <Grid Grid.Row="1" Margin="10,10,10,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="360" MinWidth="280"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- PAINEL ESQUERDO: CATEGORIA + BUSCA + LISTA DE FAMÍLIAS/TIPOS -->
+            <GroupBox Grid.Column="0">
+                <GroupBox.Header>
+                    <TextBlock Text="Famílias Lançadas no Projeto" Style="{StaticResource Secao}"/>
+                </GroupBox.Header>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Tabela (Schedule):" Style="{StaticResource Rotulo}" Margin="0" VerticalAlignment="Center"/>
+                        <CheckBox Grid.Column="1" x:Name="ChkSoTabelasEmPrancha" Content="Só em prancha" VerticalAlignment="Center"
+                                  ToolTip="Lista apenas as tabelas que já estão inseridas em alguma prancha"/>
+                    </Grid>
+                    <ComboBox Grid.Row="1" x:Name="CmbTabela" Height="28" VerticalContentAlignment="Center" Margin="0,0,0,8"/>
+
+                    <TextBlock Grid.Row="2" Text="Categoria:" Style="{StaticResource Rotulo}"/>
+                    <ComboBox Grid.Row="3" x:Name="CmbCategoria" Height="28" VerticalContentAlignment="Center" Margin="0,0,0,8"/>
+
+                    <TextBlock Grid.Row="4" Text="Pesquisar família ou tipo:" Style="{StaticResource Rotulo}"/>
+                    <Grid Grid.Row="5" Margin="0,0,0,6">
+                        <TextBox x:Name="TxtBuscaFamilia" Height="28" VerticalContentAlignment="Center" Padding="6,0,26,0"/>
+                        <TextBlock Text="Ex: Bomba, Quadro, Sensor..." FontStyle="Italic" Foreground="#A9B2BE"
+                                   Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=TxtBuscaFamilia}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button x:Name="BtnLimparBuscaFam" Content="✕" Width="24" Height="24" Padding="0" HorizontalAlignment="Right"
+                                Margin="0,0,2,0" BorderThickness="0" Background="Transparent" Foreground="#7A8699" ToolTip="Limpar busca"/>
+                    </Grid>
+
+                    <TextBlock Grid.Row="6" x:Name="TxtContagemTipos" Style="{StaticResource Dica}" Margin="0,0,0,4"/>
+
+                    <ListBox Grid.Row="7" x:Name="LbTipos" SelectionMode="Extended" BorderBrush="#D6DEE8" BorderThickness="1"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,3">
+                                    <TextBlock Text="{Binding NomeFamilia}" FontWeight="SemiBold" Foreground="#1E2A38" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Subtitulo}" FontSize="11" Foreground="#5A6778" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Grid.Row="8" Text="Alvo dos parâmetros de instância:" Style="{StaticResource Rotulo}" Margin="0,8,0,2"/>
+                    <ComboBox Grid.Row="9" x:Name="CmbInstancia" Height="28" VerticalContentAlignment="Center" Margin="0,0,0,8"/>
+
+                    <StackPanel Grid.Row="10" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="BtnSelecionarRevit" Content="Selecionar no Revit" Margin="0,0,6,0"
+                                ToolTip="Seleciona todas as instâncias deste tipo (ou a instância escolhida) no Revit"/>
+                        <Button x:Name="BtnZoomRevit" Content="🔍 Zoom" Margin="0"
+                                ToolTip="Centraliza a vista do Revit nas instâncias selecionadas"/>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <!-- PAINEL DIREITO: PARÂMETROS E EDIÇÃO -->
+            <GroupBox Grid.Column="2">
+                <GroupBox.Header>
+                    <TextBlock x:Name="TxtHeaderParams" Text="Parâmetros" Style="{StaticResource Secao}"/>
+                </GroupBox.Header>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Barra de busca e filtros de parâmetros -->
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0">
+                            <TextBox x:Name="TxtBuscaParam" Height="28" VerticalContentAlignment="Center" Padding="6,0,26,0"/>
+                            <TextBlock Text="Pesquisar parâmetro (ex: Modelo, Marca, Descrição...)" FontStyle="Italic" Foreground="#A9B2BE"
+                                       Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=TxtBuscaParam}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="CmbFiltroEscopo" Width="125" Height="28" VerticalContentAlignment="Center" Margin="0,0,8,0">
+                                <ComboBoxItem Content="Todos" IsSelected="True"/>
+                                <ComboBoxItem Content="Só Tipo"/>
+                                <ComboBoxItem Content="Só Instância"/>
+                            </ComboBox>
+                            <CheckBox x:Name="ChkSoEditaveis" Content="Só editáveis" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <CheckBox x:Name="ChkSoVazios" Content="Só vazios" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Dica / contagem -->
+                    <TextBlock Grid.Row="1" x:Name="TxtContagemParams" Style="{StaticResource Dica}" Margin="0,0,0,6"
+                               Text="Selecione uma família/tipo à esquerda para visualizar e editar os parâmetros."/>
+
+                    <!-- Tabela editável -->
+                    <DataGrid Grid.Row="2" x:Name="DgParametros"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal"
+                              HorizontalGridLinesBrush="#E2E8F0"
+                              RowBackground="White"
+                              AlternatingRowBackground="#F9FBFD"
+                              BorderBrush="#D6DEE8"
+                              BorderThickness="1"
+                              SelectionMode="Single">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Alterado}" Value="True">
+                                        <Setter Property="Background" Value="#FFF4E5"/>
+                                        <Setter Property="Foreground" Value="#9A5B00"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Parâmetro" Binding="{Binding Nome}" Width="220" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Escopo" Binding="{Binding Escopo}" Width="82" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Tipo" Binding="{Binding TipoDado}" Width="85" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Valor (clique para editar)" Binding="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="110" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Barra inferior do painel direito -->
+                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <Button x:Name="BtnLimparValor" Content="Limpar valor" IsEnabled="False" Margin="0,0,6,0"
+                                    ToolTip="Limpa (ou zera) o valor do parâmetro selecionado na tabela"/>
+                            <Button x:Name="BtnRemoverFormula" Content="Destravar fórmula (.rfa)" IsEnabled="False" Margin="0,0,6,0"
+                                    ToolTip="Remove a fórmula deste parâmetro dentro da família (.rfa) e recarrega no projeto"/>
+                            <Button x:Name="BtnExportarCsv" Content="Exportar CSV" Margin="0,0,6,0"
+                                    ToolTip="Exporta os parâmetros exibidos para um arquivo CSV (Excel)"/>
+                            <Button x:Name="BtnDescartar" Content="Descartar alterações" IsEnabled="False"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" x:Name="BtnGravar" Content="Gravar Alterações" Style="{StaticResource Principal}" IsEnabled="False"/>
+                    </Grid>
+                </Grid>
+            </GroupBox>
+        </Grid>
+
+        <!-- RODAPÉ -->
+        <Grid Grid.Row="2" Margin="10,8,10,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" x:Name="TxtStatusRodape" Style="{StaticResource Dica}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Button Grid.Column="1" x:Name="BtnFechar" Content="Fechar" Margin="0"/>
+        </Grid>
+    </Grid>
+</Window>

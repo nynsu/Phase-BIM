@@ -1,0 +1,7 @@
+title: |
+  Lançar
+  Cabo
+tooltip: Lança cabos manualmente (tipo, bitola e quantidade de vias) em eletrodutos selecionados e na rede conectada, permitindo inspecionar e limpar cabos já lançados.
+author: Nynsu
+context: doc-project
+min_revit_version: 2026
