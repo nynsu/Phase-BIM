@@ -270,11 +270,11 @@ def localizar_profundidade_param(el, elem_type, nomes):
     if p is not None:
         return p, no_tipo, False
     if el is not None:
-        for bip in (DB.BuiltInParameter.INSTANCE_ELEVATION_PARAM,
-                    DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM):
+        for bip in (DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM,
+                    DB.BuiltInParameter.INSTANCE_ELEVATION_PARAM):
             try:
                 p_el = el.get_Parameter(bip)
-                if p_el is not None:
+                if p_el is not None and not p_el.IsReadOnly:
                     return p_el, False, True
             except Exception:
                 continue
@@ -787,10 +787,16 @@ def gravar_dados(alteracoes):
         for p, rotulo, texto in alteracoes:
             try:
                 escrever_valor(p, texto)
+                doc.Regenerate()
             except Exception as ex:
-                raise Exception(u'{}: {}'.format(rotulo, ex))
+                raise Exception(u'{} (= "{}"): {}'.format(rotulo, texto, ex))
         if t.Commit() != DB.TransactionStatus.Committed:
-            raise Exception(u'O Revit não confirmou a gravação.')
+            campos = u', '.join(u'{}={}'.format(r, v) for _, r, v in alteracoes)
+            det = u' | '.join(avisos.avisos) if avisos.avisos else u''
+            msg = u'O Revit não confirmou a gravação ({}).'.format(campos)
+            if det:
+                msg += u' Detalhe: ' + det
+            raise Exception(msg)
     except Exception:
         if t.HasStarted() and not t.HasEnded():
             t.RollBack()
