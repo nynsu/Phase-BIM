@@ -93,7 +93,7 @@ DADOS = [
     ('Vazao', PARAMETROS_BOMBA[3], u'Vazão', None),
     ('MCA', PARAMETROS_BOMBA[4], u'MCA', None),
     ('Corrente', PARAMETROS_BOMBA[5], u'Corrente (A)', 2),
-    ('FatorPotencia', PARAMETROS_BOMBA[6], u'Fator Pot. (%)', None),
+    ('FatorPotencia', PARAMETROS_BOMBA[6], u'Fator de Potência', 2),
     ('Rendimento', PARAMETROS_BOMBA[7], u'Rendimento (%)', 1),
     ('Profundidade', PARAMETROS_BOMBA[8], u'Profundidade (m)', None),
 ]
@@ -103,7 +103,7 @@ INDICE_FASE = {u'1': 0, u'3': 1}    # Fase numérica <-> lista da janela
 NOME_TABELA_ELETRODOS = u'Quantitativo de Cabos - Eletrodos de Nível'
 MODELO_VISTA_TABELA_ELETRODOS = u'ELÉTRICO (GERAL) - TABELAS'
 SECAO_CABO_ELETRODOS = u'2,5 mm²'
-TIPO_CABO_ELETRODOS = u'CABO UNIPOLAR, HEPR, 0,6/1 kV'
+TIPO_CABO_ELETRODOS = u'CABO UNIPOLAR, HEPR/EPR, 0,6/1 kV'
 
 PARAM_CABO_NE = u'Cabo Eletrodo NE'
 PARAM_CABO_ND = u'Cabo Eletrodo ND'
@@ -2426,14 +2426,14 @@ class Janela(forms.WPFWindow):
 
         # 5b) Demais parâmetros elétricos e do poço (preenchidos nos campos de Dados da Bomba)
         fp_raw = carga.get('fp')
-        fp_pct = None
+        fp_val = None
         if fp_raw is not None and fp_raw != u'':
             try:
                 fp_num = float(fp_raw)
-                fp_pct = fp_num * 100.0 if fp_num <= 1.0 else fp_num
+                fp_val = fp_num / 100.0 if fp_num > 1.0 else fp_num
             except Exception:
-                fp_pct = None
-        fp_txt = fmt_num_br(fp_pct)
+                fp_val = None
+        fp_txt = fmt_num_br(fp_val, 2)
         if fp_txt is not None and 'FatorPotencia' in self.campos and not self.campos['FatorPotencia'].IsReadOnly:
             self.campos['FatorPotencia'].Text = fp_txt
 
@@ -2454,6 +2454,12 @@ class Janela(forms.WPFWindow):
         # 6) Cabo dimensionado (Phase-Pump) para lançamento em eletrodutos
         self._cabo_json = extrair_cabo_json(dados, carga)
         self._atualizar_status_cabo_json()
+
+        # 7) Se a rede do JSON for Fotovoltaico / Solar / Inversor, seleciona Quadro Metálico (Inversor Solar)
+        rede_txt = to_text(proj.get('rede') or u'').lower()
+        eh_solar_json = any(k in rede_txt for k in (u'fotovolta', u'solar', u'inversor'))
+        if eh_solar_json and hasattr(self, 'CmbQuadroMarca'):
+            self.selecionar_marca_quadro(u'Quadro Metálico (Inversor Solar)')
 
         self.atualizar_campos()
         self.atualizar_previa_eletrodos()

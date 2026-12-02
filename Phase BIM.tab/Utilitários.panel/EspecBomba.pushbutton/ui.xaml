@@ -697,7 +697,7 @@
                                 <TextBox Grid.Row="5" Grid.Column="1" x:Name="TxtMCA" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="6" Text="Corrente (A):" VerticalAlignment="Center" ToolTip="Parâmetro Corrente_Datasheet"/>
                                 <TextBox Grid.Row="6" Grid.Column="1" x:Name="TxtCorrente" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Row="7" Text="Fator Pot. (%):" VerticalAlignment="Center" ToolTip="Parâmetro FP_Fator de Potência (em %)"/>
+                                <TextBlock Grid.Row="7" Text="Fator de Potência:" VerticalAlignment="Center" ToolTip="Parâmetro FP_Fator de Potência (entre 0 e 1)"/>
                                 <TextBox Grid.Row="7" Grid.Column="1" x:Name="TxtFatorPotencia" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="8" Text="Rendimento (%):" VerticalAlignment="Center" ToolTip="Parâmetro Rendimento (%)"/>
                                 <TextBox Grid.Row="8" Grid.Column="1" x:Name="TxtRendimento" VerticalAlignment="Center"/>
@@ -951,7 +951,7 @@
                                         <TextBlock x:Name="TxtEletrodoLREF" Text="Cabo Referência (+5%): —" FontSize="11.5" Foreground="#1E2A38" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                         <Border Height="1" Background="#DDE4EE" Margin="0,8,0,7"/>
                                         <TextBlock x:Name="TxtEletrodoTotal" Text="Total (3 cabos): —" FontSize="12.5" FontWeight="SemiBold" Foreground="#1F5FA8"/>
-                                        <TextBlock x:Name="TxtEletrodoSpec" Text="2,5 mm² | CABO UNIPOLAR, HEPR, 0,6/1 kV" FontSize="11" Foreground="#5A6778" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBlock x:Name="TxtEletrodoSpec" Text="2,5 mm² | CABO UNIPOLAR, HEPR/EPR, 0,6/1 kV" FontSize="11" Foreground="#5A6778" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </Border>
 
