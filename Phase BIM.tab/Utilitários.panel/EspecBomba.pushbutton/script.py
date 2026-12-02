@@ -2553,9 +2553,10 @@ class Janela(forms.WPFWindow):
         self.gerar_textos()
         quadro = self.quadro_atual()
         if quadro is not None:
-            marca_atual = self.valor_marca_quadro()
-            if not marca_atual or marca_atual in (u'REF.: EBARA BMS', u'REF.: EBARA STS'):
-                self.selecionar_marca_quadro(self.marca_sugerida_quadro())
+            if not self._eh_quadro_metalico_selecionado():
+                marca_atual = self.valor_marca_quadro()
+                if not marca_atual or marca_atual in (u'REF.: EBARA BMS', u'REF.: EBARA STS'):
+                    self.selecionar_marca_quadro(self.marca_sugerida_quadro())
 
     def pintar(self, ctrl, vazio, bloqueado):
         if vazio:
@@ -2825,7 +2826,15 @@ class Janela(forms.WPFWindow):
             self.TxtBombaMarca.Text = val
 
     def marca_sugerida_quadro(self):
-        """Retorna 'REF.: EBARA BMS' (mono), 'REF.: EBARA STS' (tri < 8 CV) ou 'REF.: EBARA APS' (tri >= 8 CV)."""
+        """Retorna 'Quadro Metálico (Inversor Solar)' se aplicável, ou EBARA BMS/STS/APS."""
+        nome_q = to_text(self.CmbQuadros.SelectedItem).lower() if hasattr(self, 'CmbQuadros') else u''
+        if any(k in nome_q for k in (u'inversor', u'metálico', u'metalico', u'solar', u'caixa')):
+            return u'Quadro Metálico (Inversor Solar)'
+        dados_json = getattr(self, '_ultimo_json_dados', None) or {}
+        proj_json = dados_json.get('projeto') or {}
+        rede_txt = to_text(proj_json.get('rede') or u'').lower()
+        if any(k in rede_txt for k in (u'fotovolta', u'solar', u'inversor')):
+            return u'Quadro Metálico (Inversor Solar)'
         raw = self.valor_campo('Fase')
         fase = self.nome_fase(raw)
         fase_q = self.fase_do_quadro(raw, fase)
