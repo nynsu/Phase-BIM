@@ -2248,12 +2248,20 @@ class Janela(forms.WPFWindow):
             self.campos['Corrente'].Text = corr_txt
 
         # 5b) Demais parâmetros elétricos e do poço (gravados junto com Dados da Bomba)
-        fp_txt = fmt_num_br(carga.get('fp'))
+        fp_raw = carga.get('fp')
+        fp_pct = None
+        if fp_raw is not None and fp_raw != u'':
+            try:
+                fp_num = float(fp_raw)
+                fp_pct = fp_num * 100.0 if fp_num <= 1.0 else fp_num
+            except Exception:
+                fp_pct = None
+        fp_txt = fmt_num_br(fp_pct)
         if fp_txt is not None:
             self._json_extras[(
                 u'FP_Fator de Potência', u'FP_Fator de Potência (padrão)',
                 u'Fator de Potência', u'Fator de Potência (padrão)',
-            )] = (u'FP_Fator de Potência', fp_txt)
+            )] = (u'FP_Fator de Potência (%)', fp_txt)
 
         rend_txt = fmt_num_br(carga.get('rendimento'))
         if rend_txt is not None:
@@ -2289,7 +2297,7 @@ class Janela(forms.WPFWindow):
         if corr_txt is not None:
             resumo.append(u'• Corrente_Datasheet: {} A'.format(corr_txt))
         if fp_txt is not None:
-            resumo.append(u'• FP_Fator de Potência: {}'.format(fp_txt))
+            resumo.append(u'• FP_Fator de Potência: {} %'.format(fp_txt))
         if rend_txt is not None:
             resumo.append(u'• Rendimento: {} %'.format(rend_txt))
         if prof_txt is not None:
