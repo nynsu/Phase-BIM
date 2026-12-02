@@ -2553,7 +2553,7 @@ class Janela(forms.WPFWindow):
         self.gerar_textos()
         quadro = self.quadro_atual()
         if quadro is not None:
-            if not self._eh_quadro_metalico_selecionado():
+            if not self._eh_quadro_inversor_selecionado():
                 marca_atual = self.valor_marca_quadro()
                 if not marca_atual or marca_atual in (u'REF.: EBARA BMS', u'REF.: EBARA STS'):
                     self.selecionar_marca_quadro(self.marca_sugerida_quadro())
