@@ -282,6 +282,12 @@ def escrever_valor(p, texto):
         ok = False
         if p.Definition and p.Definition.Name in (u'Vazão', u'Vazão (padrão)') and u'm' not in ajustado.lower():
             ok = p.SetValueString(ajustado + u' m³/h')
+        if not ok and p.Definition:
+            try:
+                if p.Definition.GetDataType() == DB.SpecTypeId.Length and u'm' not in ajustado.lower():
+                    ok = p.SetValueString(ajustado + u' m')
+            except Exception:
+                pass
         if not ok:
             ok = p.SetValueString(ajustado)
         if not ok and p.Definition.GetDataType() == DB.SpecTypeId.Number:
@@ -2152,8 +2158,9 @@ class Janela(forms.WPFWindow):
             if p is not None and not p.IsReadOnly and depois != self.originais[chave]:
                 saida.append((p, rotulo, self.originais[chave], depois))
         extras = getattr(self, '_json_extras', {}) or {}
-        for nome_param, (rotulo_ex, valor_ex) in extras.items():
-            p_ex, _ = localizar_dado(self.element, self.elem_type, [nome_param])
+        for nomes_param, (rotulo_ex, valor_ex) in extras.items():
+            lista_nomes = list(nomes_param) if isinstance(nomes_param, (tuple, list)) else [nomes_param]
+            p_ex, _ = localizar_dado(self.element, self.elem_type, lista_nomes)
             if p_ex is not None and not p_ex.IsReadOnly and valor_ex:
                 antes_ex = format_number(valor_bruto(p_ex))
                 if valor_ex != antes_ex:
@@ -2240,6 +2247,26 @@ class Janela(forms.WPFWindow):
         if corr_txt is not None and 'Corrente' in self.campos and not self.campos['Corrente'].IsReadOnly:
             self.campos['Corrente'].Text = corr_txt
 
+        # 5b) Demais parâmetros elétricos e do poço (gravados junto com Dados da Bomba)
+        fp_txt = fmt_num_br(carga.get('fp'))
+        if fp_txt is not None:
+            self._json_extras[(
+                u'FP_Fator de Potência', u'FP_Fator de Potência (padrão)',
+                u'Fator de Potência', u'Fator de Potência (padrão)',
+            )] = (u'FP_Fator de Potência', fp_txt)
+
+        rend_txt = fmt_num_br(carga.get('rendimento'))
+        if rend_txt is not None:
+            self._json_extras[(
+                u'Rendimento (%)', u'Rendimento (%) (padrão)',
+                u'Rendimento', u'Rendimento (padrão)',
+            )] = (u'Rendimento (%)', rend_txt)
+
+        prof_txt = fmt_num_br(proj.get('profundidade_bomba_m'))
+        if prof_txt is not None:
+            self._json_extras[tuple(PARAMETROS_PROFUNDIDADE_BOMBA)] = (
+                u'Profundidade da bomba (m)', prof_txt)
+
         # 6) Cabo dimensionado (Phase-Pump) para lançamento em eletrodutos
         self._cabo_json = extrair_cabo_json(dados, carga)
         self._atualizar_status_cabo_json()
@@ -2260,7 +2287,13 @@ class Janela(forms.WPFWindow):
         if modelo:
             resumo.append(u'• Modelo: {} {}'.format(fab, modelo))
         if corr_txt is not None:
-            resumo.append(u'• Corrente_Datasheet: {} A (será gravada ao salvar Dados)'.format(corr_txt))
+            resumo.append(u'• Corrente_Datasheet: {} A'.format(corr_txt))
+        if fp_txt is not None:
+            resumo.append(u'• FP_Fator de Potência: {}'.format(fp_txt))
+        if rend_txt is not None:
+            resumo.append(u'• Rendimento: {} %'.format(rend_txt))
+        if prof_txt is not None:
+            resumo.append(u'• Profundidade da bomba: {} m'.format(prof_txt))
         if ne_txt is not None and nd_txt is not None:
             resumo.append(u'• Níveis do poço: NE = {} m | ND = {} m'.format(ne_txt, nd_txt))
         if self._cabo_json is not None:
