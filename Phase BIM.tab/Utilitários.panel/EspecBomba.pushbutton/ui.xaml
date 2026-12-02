@@ -671,6 +671,9 @@
                                     <RowDefinition Height="32"/>
                                     <RowDefinition Height="32"/>
                                     <RowDefinition Height="32"/>
+                                    <RowDefinition Height="32"/>
+                                    <RowDefinition Height="32"/>
+                                    <RowDefinition Height="32"/>
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
@@ -694,8 +697,14 @@
                                 <TextBox Grid.Row="5" Grid.Column="1" x:Name="TxtMCA" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="6" Text="Corrente (A):" VerticalAlignment="Center" ToolTip="Parâmetro Corrente_Datasheet"/>
                                 <TextBox Grid.Row="6" Grid.Column="1" x:Name="TxtCorrente" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Row="7" Grid.ColumnSpan="2" x:Name="TxtDadosDestino" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
-                                <StackPanel Grid.Row="8" Grid.ColumnSpan="2" Margin="0,8,0,0">
+                                <TextBlock Grid.Row="7" Text="Fator Pot. (%):" VerticalAlignment="Center" ToolTip="Parâmetro FP_Fator de Potência (em %)"/>
+                                <TextBox Grid.Row="7" Grid.Column="1" x:Name="TxtFatorPotencia" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="8" Text="Rendimento (%):" VerticalAlignment="Center" ToolTip="Parâmetro Rendimento (%)"/>
+                                <TextBox Grid.Row="8" Grid.Column="1" x:Name="TxtRendimento" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="9" Text="Profundidade (m):" VerticalAlignment="Center" ToolTip="Parâmetro Profundidade da bomba"/>
+                                <TextBox Grid.Row="9" Grid.Column="1" x:Name="TxtProfundidade" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="10" Grid.ColumnSpan="2" x:Name="TxtDadosDestino" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                <StackPanel Grid.Row="11" Grid.ColumnSpan="2" Margin="0,8,0,0">
                                     <Border x:Name="BrdCircuitoAviso" Style="{StaticResource AvisoAmarelo}" Visibility="Collapsed" Margin="0,0,0,6">
                                         <TextBlock x:Name="TxtCircuitoAviso" TextWrapping="Wrap" Foreground="#7A4B00" FontSize="11"/>
                                     </Border>

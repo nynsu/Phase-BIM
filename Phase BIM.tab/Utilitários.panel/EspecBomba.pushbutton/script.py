@@ -80,7 +80,11 @@ PARAMETROS_BOMBA = [
     [u'Potência_HP', u'Potência_HP (padrão)'],
     [u'Vazão', u'Vazão (padrão)'],
     [u'MCA', u'MCA (padrão)'],
-    [u'Corrente_Datasheet', u'Corrente Nominal', u'Corrente'],
+    [u'Corrente_Datasheet', u'Corrente_Datasheet (padrão)', u'Corrente Nominal', u'Corrente'],
+    [u'FP_Fator de Potência', u'FP_Fator de Potência (padrão)', u'Fator de Potência', u'Fator de Potência (padrão)'],
+    [u'Rendimento (%)', u'Rendimento (%) (padrão)', u'Rendimento', u'Rendimento (padrão)'],
+    [u'Profundidade da bomba', u'Profundidade da Bomba', u'Profundidade_Bomba',
+     u'Profundidade Bomba', u'Profundidade', u'Pbomba', u'P_bomba'],
 ]
 # chave, nomes do parâmetro, rótulo, casas decimais (Fase é tratada à parte)
 DADOS = [
@@ -89,6 +93,9 @@ DADOS = [
     ('Vazao', PARAMETROS_BOMBA[3], u'Vazão', None),
     ('MCA', PARAMETROS_BOMBA[4], u'MCA', None),
     ('Corrente', PARAMETROS_BOMBA[5], u'Corrente (A)', 2),
+    ('FatorPotencia', PARAMETROS_BOMBA[6], u'Fator Pot. (%)', None),
+    ('Rendimento', PARAMETROS_BOMBA[7], u'Rendimento (%)', 1),
+    ('Profundidade', PARAMETROS_BOMBA[8], u'Profundidade (m)', None),
 ]
 ROTULO_FASE = u'Fase'
 INDICE_FASE = {u'1': 0, u'3': 1}    # Fase numérica <-> lista da janela
@@ -1989,7 +1996,9 @@ class Janela(forms.WPFWindow):
         self._cabo_json = None
         self._ultimo_json_dados = None
         self.campos = {'Tensao': self.TxtTensao, 'Potencia': self.TxtPotencia,
-                       'Vazao': self.TxtVazao, 'MCA': self.TxtMCA, 'Corrente': self.TxtCorrente}
+                       'Vazao': self.TxtVazao, 'MCA': self.TxtMCA, 'Corrente': self.TxtCorrente,
+                       'FatorPotencia': self.TxtFatorPotencia, 'Rendimento': self.TxtRendimento,
+                       'Profundidade': self.TxtProfundidade}
 
         self.TxtContexto.Text = u'Projeto ativo: {}'.format(doc.Title)
         self.TxtBombasTotal.Text = (u'1 bomba no projeto' if len(self.bombas) == 1
@@ -2247,7 +2256,7 @@ class Janela(forms.WPFWindow):
         if corr_txt is not None and 'Corrente' in self.campos and not self.campos['Corrente'].IsReadOnly:
             self.campos['Corrente'].Text = corr_txt
 
-        # 5b) Demais parâmetros elétricos e do poço (gravados junto com Dados da Bomba)
+        # 5b) Demais parâmetros elétricos e do poço (preenchidos nos campos de Dados da Bomba)
         fp_raw = carga.get('fp')
         fp_pct = None
         if fp_raw is not None and fp_raw != u'':
@@ -2257,23 +2266,16 @@ class Janela(forms.WPFWindow):
             except Exception:
                 fp_pct = None
         fp_txt = fmt_num_br(fp_pct)
-        if fp_txt is not None:
-            self._json_extras[(
-                u'FP_Fator de Potência', u'FP_Fator de Potência (padrão)',
-                u'Fator de Potência', u'Fator de Potência (padrão)',
-            )] = (u'FP_Fator de Potência (%)', fp_txt)
+        if fp_txt is not None and 'FatorPotencia' in self.campos and not self.campos['FatorPotencia'].IsReadOnly:
+            self.campos['FatorPotencia'].Text = fp_txt
 
-        rend_txt = fmt_num_br(carga.get('rendimento'))
-        if rend_txt is not None:
-            self._json_extras[(
-                u'Rendimento (%)', u'Rendimento (%) (padrão)',
-                u'Rendimento', u'Rendimento (padrão)',
-            )] = (u'Rendimento (%)', rend_txt)
+        rend_txt = fmt_num_br(carga.get('rendimento'), 1)
+        if rend_txt is not None and 'Rendimento' in self.campos and not self.campos['Rendimento'].IsReadOnly:
+            self.campos['Rendimento'].Text = rend_txt
 
         prof_txt = fmt_num_br(proj.get('profundidade_bomba_m'))
-        if prof_txt is not None:
-            self._json_extras[tuple(PARAMETROS_PROFUNDIDADE_BOMBA)] = (
-                u'Profundidade da bomba (m)', prof_txt)
+        if prof_txt is not None and 'Profundidade' in self.campos and not self.campos['Profundidade'].IsReadOnly:
+            self.campos['Profundidade'].Text = prof_txt
 
         # 6) Cabo dimensionado (Phase-Pump) para lançamento em eletrodutos
         self._cabo_json = extrair_cabo_json(dados, carga)
