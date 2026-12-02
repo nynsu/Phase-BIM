@@ -29,6 +29,7 @@ Organização do arquivo:
 # 1. IMPORTAÇÕES E CONSTANTES
 # ==========================================================================
 import codecs
+import hashlib
 import io
 import json
 import math
@@ -79,6 +80,7 @@ PARAMETROS_BOMBA = [
     [u'Potência_HP', u'Potência_HP (padrão)'],
     [u'Vazão', u'Vazão (padrão)'],
     [u'MCA', u'MCA (padrão)'],
+    [u'Corrente_Datasheet', u'Corrente Nominal', u'Corrente'],
 ]
 # chave, nomes do parâmetro, rótulo, casas decimais (Fase é tratada à parte)
 DADOS = [
@@ -86,6 +88,7 @@ DADOS = [
     ('Potencia', PARAMETROS_BOMBA[2], u'Potência', 1),
     ('Vazao', PARAMETROS_BOMBA[3], u'Vazão', None),
     ('MCA', PARAMETROS_BOMBA[4], u'MCA', None),
+    ('Corrente', PARAMETROS_BOMBA[5], u'Corrente (A)', 2),
 ]
 ROTULO_FASE = u'Fase'
 INDICE_FASE = {u'1': 0, u'3': 1}    # Fase numérica <-> lista da janela
@@ -335,7 +338,14 @@ def coletar_quadros_projeto():
                 tipo_nome = u''
             fam_nome = getattr(elem_type, 'FamilyName', u'') or u''
 
-        if not (nome.lower().startswith(u'quadro') or fam_nome.strip().lower().startswith(u'quadro')):
+        fam_low = fam_nome.strip().lower()
+        nome_low = nome.strip().lower()
+        eh_quadro_ou_painel = any(
+            txt.startswith(pref)
+            for txt in (nome_low, fam_low)
+            for pref in (u'quadro', u'painel')
+        )
+        if not eh_quadro_ou_painel:
             continue
 
         if nome:
@@ -351,6 +361,138 @@ def coletar_quadros_projeto():
 
     quadros.sort(key=lambda q: q[0].lower())
     return quadros
+
+
+ORDEM_CARCACA = {'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5, 'G': 6}
+
+TABELA_CFW500_220V = [
+    {'modelo': u'CFW500A01P6S2NB20H03SDG2', 'corrente_nominal_inversor_a': 1.6, 'carcaca': 'A'},
+    {'modelo': u'CFW500A02P6S2NB20H03SDG2', 'corrente_nominal_inversor_a': 2.6, 'carcaca': 'A'},
+    {'modelo': u'CFW500A04P3S2NB20H03SDG2', 'corrente_nominal_inversor_a': 4.3, 'carcaca': 'A'},
+    {'modelo': u'CFW500A07P0S2NB20H03SDG2', 'corrente_nominal_inversor_a': 7.0, 'carcaca': 'A'},
+    {'modelo': u'CFW500B07P3B2DB20H03SDG2', 'corrente_nominal_inversor_a': 7.3, 'carcaca': 'B'},
+    {'modelo': u'CFW500A09P6T2NB20H03SDG2', 'corrente_nominal_inversor_a': 9.6, 'carcaca': 'A'},
+    {'modelo': u'CFW500B10P0B2DB20H03SDG2', 'corrente_nominal_inversor_a': 10.0, 'carcaca': 'B'},
+    {'modelo': u'CFW500B16P0T2DB20H03SDG2', 'corrente_nominal_inversor_a': 16.0, 'carcaca': 'B'},
+    {'modelo': u'CFW500C24P0T2DB20H03SDG2', 'corrente_nominal_inversor_a': 24.0, 'carcaca': 'C'},
+    {'modelo': u'CFW500D28P0T2DB20H03SDG2', 'corrente_nominal_inversor_a': 28.0, 'carcaca': 'D'},
+    {'modelo': u'CFW500D33P0T2DB20H03SDG2', 'corrente_nominal_inversor_a': 33.0, 'carcaca': 'D'},
+    {'modelo': u'CFW500D47P0T2DB20H03SDG2', 'corrente_nominal_inversor_a': 47.0, 'carcaca': 'D'},
+    {'modelo': u'CFW500E56P0T2DB20H03SDG2', 'corrente_nominal_inversor_a': 56.0, 'carcaca': 'E'},
+]
+
+TABELA_CFW500_380V = [
+    {'modelo': u'CFW500A01P6T4NB20H03SDG2', 'corrente_nominal_inversor_a': 1.6, 'carcaca': 'A'},
+    {'modelo': u'CFW500A02P6T4NB20H03SDG2', 'corrente_nominal_inversor_a': 2.6, 'carcaca': 'A'},
+    {'modelo': u'CFW500B02P6T4DB20H03SDG2', 'corrente_nominal_inversor_a': 2.6, 'carcaca': 'B'},
+    {'modelo': u'CFW500A04P3T4NB20H03SDG2', 'corrente_nominal_inversor_a': 4.3, 'carcaca': 'A'},
+    {'modelo': u'CFW500B04P3T4DB20H03SDG2', 'corrente_nominal_inversor_a': 4.3, 'carcaca': 'B'},
+    {'modelo': u'CFW500A06P1T4NB20H03SDG2', 'corrente_nominal_inversor_a': 6.1, 'carcaca': 'A'},
+    {'modelo': u'CFW500B06P5T4DB20H03SDG2', 'corrente_nominal_inversor_a': 6.5, 'carcaca': 'B'},
+    {'modelo': u'CFW500B10P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 10.0, 'carcaca': 'B'},
+    {'modelo': u'CFW500C14P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 14.0, 'carcaca': 'C'},
+    {'modelo': u'CFW500C16P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 16.0, 'carcaca': 'C'},
+    {'modelo': u'CFW500D24P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 24.0, 'carcaca': 'D'},
+    {'modelo': u'CFW500D31P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 31.0, 'carcaca': 'D'},
+    {'modelo': u'CFW500E39P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 39.0, 'carcaca': 'E'},
+    {'modelo': u'CFW500E49P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 49.0, 'carcaca': 'E'},
+    {'modelo': u'CFW500F77P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 77.0, 'carcaca': 'F'},
+    {'modelo': u'CFW500F88P0T4DB20H03SDG2', 'corrente_nominal_inversor_a': 88.0, 'carcaca': 'F'},
+    {'modelo': u'CFW500F0105T4DB20H03SDG2', 'corrente_nominal_inversor_a': 105.0, 'carcaca': 'F'},
+    {'modelo': u'CFW500G0142T4DB20H03SDG2', 'corrente_nominal_inversor_a': 142.0, 'carcaca': 'G'},
+    {'modelo': u'CFW500G0180T4DB20H03SDG2', 'corrente_nominal_inversor_a': 180.0, 'carcaca': 'G'},
+    {'modelo': u'CFW500G0211T4DB20H03SDG2', 'corrente_nominal_inversor_a': 211.0, 'carcaca': 'G'},
+]
+
+
+def selecionar_inversor_cfw500(corrente_bomba_raw, classe_tensao_raw):
+    """Seleciona o modelo WEG CFW500 Solar Drive IP20 conforme corrente nominal e tensão (220/380 V)."""
+    if corrente_bomba_raw is None or to_text(corrente_bomba_raw).strip() == u'':
+        return None, u'Informe a corrente nominal da bomba (A).'
+    corrente_bomba = valor_numero(to_text(corrente_bomba_raw))
+    if corrente_bomba is None or corrente_bomba <= 0:
+        return None, u'Corrente nominal da bomba inválida (deve ser > 0 A).'
+
+    v_num = valor_numero(to_text(classe_tensao_raw))
+    if v_num is None or int(round(v_num)) not in (220, 380):
+        return None, u'Classe de tensão deve ser 220 V ou 380 V.'
+    classe_v = int(round(v_num))
+
+    tabela = TABELA_CFW500_220V if classe_v == 220 else TABELA_CFW500_380V
+    ordenadas = [item for _, item in sorted(
+        enumerate(tabela),
+        key=lambda par: (par[1]['corrente_nominal_inversor_a'], ORDEM_CARCACA.get(par[1]['carcaca'], 99), par[0])
+    )]
+
+    corrente_ref = corrente_bomba * 1.20
+    for item in ordenadas:
+        i_inv = item['corrente_nominal_inversor_a']
+        if i_inv >= corrente_ref - 1e-12:
+            return {
+                'modelo': item['modelo'],
+                'corrente_nominal_inversor_a': i_inv,
+                'carcaca': item['carcaca'],
+                'classe_tensao_v': classe_v,
+                'corrente_referencia_a': corrente_ref,
+                'status': u'ATENDE',
+                'diferenca_abs_a': 0.0,
+                'diferenca_pct': 0.0,
+            }, None
+
+        diff_abs = corrente_ref - i_inv
+        diff_pct = (diff_abs / corrente_ref) * 100.0
+        if i_inv > corrente_bomba and diff_abs <= 0.10 + 1e-9 and diff_pct <= 1.0 + 1e-9:
+            return {
+                'modelo': item['modelo'],
+                'corrente_nominal_inversor_a': i_inv,
+                'carcaca': item['carcaca'],
+                'classe_tensao_v': classe_v,
+                'corrente_referencia_a': corrente_ref,
+                'status': u'ATENDE_COM_TOLERANCIA',
+                'diferenca_abs_a': diff_abs,
+                'diferenca_pct': diff_pct,
+            }, None
+
+    return None, (
+        u'Nenhum modelo CFW500 {} V atende à corrente de referência {:.2f} A.'
+        .format(classe_v, corrente_ref).replace(u'.', u','))
+
+
+def coletar_inversores_projeto():
+    """Coleta instâncias de Inversor de Frequência Solar no projeto."""
+    inversores = []
+    vistos = set()
+    for cat in (DB.BuiltInCategory.OST_ElectricalEquipment, DB.BuiltInCategory.OST_MechanicalEquipment):
+        coletor = (DB.FilteredElementCollector(doc)
+                   .OfCategory(cat)
+                   .WhereElementIsNotElementType())
+        for elem in coletor:
+            eid = eid_value(elem.Id)
+            if eid in vistos:
+                continue
+            nome = texto_parametro(elem, DB.BuiltInParameter.RBS_ELEC_PANEL_NAME)
+            if not nome:
+                nome = texto_parametro(elem, DB.BuiltInParameter.ALL_MODEL_MARK)
+            elem_type = doc.GetElement(elem.GetTypeId())
+            tipo_nome = u''
+            fam_nome = u''
+            if elem_type is not None:
+                try:
+                    p_sn = elem_type.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM)
+                    tipo_nome = p_sn.AsString() or u'' if p_sn else u''
+                except Exception:
+                    tipo_nome = u''
+                fam_nome = getattr(elem_type, 'FamilyName', u'') or u''
+            tudo = u'{} {} {}'.format(nome, fam_nome, tipo_nome).lower()
+            if u'inversor' not in tudo and u'cfw' not in tudo:
+                continue
+            if u'quadro' in fam_nome.lower() or u'painel' in fam_nome.lower() or u'caixa' in fam_nome.lower():
+                continue
+            vistos.add(eid)
+            exibir = u'{} ({} - {})'.format(nome or u'Inversor', fam_nome, tipo_nome).strip()
+            inversores.append((exibir, elem))
+    inversores.sort(key=lambda x: x[0].lower())
+    return inversores
 
 
 def coletar_bombas():
@@ -484,6 +626,36 @@ class SilenciarAvisos(DB.IFailuresPreprocessor):
                 self.avisos.append(to_text(f.GetDescriptionText()))
                 accessor.DeleteWarning(f)
         return DB.FailureProcessingResult.Continue
+
+
+def _caminho_cache_json_sessao(bomba):
+    if bomba is None:
+        return None
+    chave_raw = u'{}|{}'.format(to_text(doc.Title), eid_value(bomba.Id)).encode('utf-8')
+    digest = hashlib.md5(chave_raw).hexdigest()
+    return os.path.join(tempfile.gettempdir(), u'phase_bim_especbomba_{}.json'.format(digest))
+
+
+def salvar_cache_json_sessao(bomba, dados):
+    caminho = _caminho_cache_json_sessao(bomba)
+    if not caminho or not isinstance(dados, dict):
+        return
+    try:
+        with codecs.open(caminho, 'w', encoding='utf-8') as f:
+            json.dump(dados, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def carregar_cache_json_sessao(bomba):
+    caminho = _caminho_cache_json_sessao(bomba)
+    if not caminho or not os.path.exists(caminho):
+        return None
+    try:
+        with codecs.open(caminho, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
 
 
 def erro_amigavel(ex):
@@ -1811,7 +1983,7 @@ class Janela(forms.WPFWindow):
         self._cabo_json = None
         self._ultimo_json_dados = None
         self.campos = {'Tensao': self.TxtTensao, 'Potencia': self.TxtPotencia,
-                       'Vazao': self.TxtVazao, 'MCA': self.TxtMCA}
+                       'Vazao': self.TxtVazao, 'MCA': self.TxtMCA, 'Corrente': self.TxtCorrente}
 
         self.TxtContexto.Text = u'Projeto ativo: {}'.format(doc.Title)
         self.TxtBombasTotal.Text = (u'1 bomba no projeto' if len(self.bombas) == 1
@@ -1820,6 +1992,7 @@ class Janela(forms.WPFWindow):
         self.atualizar_lista_bombas(selecionar_indice=inicial)
         self.definir_bomba(inicial)
         self.carregar_quadros()
+        self.carregar_inversores()
         self.carregar_campos_eletrodos(carregar_qcb=True)
         self.atualizar_status_sensores()
         self.atualizar_aviso_circuito()
@@ -1840,11 +2013,15 @@ class Janela(forms.WPFWindow):
         self.TxtBombaNovo.TextChanged += lambda s, e: self.atualizar_destaque_cards()
         self.TxtQuadroNovo.TextChanged += lambda s, e: self.atualizar_destaque_cards()
         self.CmbQuadros.SelectionChanged += lambda s, e: self.atualizar_quadro()
+        self.CmbInversores.SelectionChanged += lambda s, e: self.atualizar_inversor()
+        self.TxtCorrenteInversor.TextChanged += lambda s, e: self.atualizar_inversor()
         self.BtnZoomBomba.Click += lambda s, e: self.zoom_elemento(self.element, u'bomba')
         self.BtnZoomQuadro.Click += lambda s, e: self.zoom_elemento(self.quadro_atual(), u'quadro')
+        self.BtnZoomInversor.Click += lambda s, e: self.zoom_elemento(self.inversor_atual(), u'inversor')
         self.BtnGravarDados.Click += lambda s, e: self.executar(['dados'])
         self.BtnGravarBomba.Click += lambda s, e: self.executar(['bomba'])
         self.BtnGravarQuadro.Click += lambda s, e: self.executar(['quadro'])
+        self.BtnGravarInversor.Click += lambda s, e: self.executar(['inversor'])
         self.BtnLancarSensores.Click += self.lancar_sensores_click
         self.BtnRemoverSensores.Click += self.remover_sensores_click
         self.BtnLancarCaboEletroduto.Click += self.lancar_cabo_eletroduto_click
@@ -1929,6 +2106,20 @@ class Janela(forms.WPFWindow):
         self.mostrar_destino_dados()
         self.atualizar_aviso_circuito()
         self.atualizar_destaque_cards()
+        if hasattr(self, 'TxtCorrenteInversor'):
+            corr_bomba = self.valor_campo('Corrente')
+            if corr_bomba == SEM_VALOR:
+                corr_bomba = u''
+            self.TxtCorrenteInversor.Text = to_text(corr_bomba or u'')
+        self.atualizar_inversor()
+        if self._ultimo_json_dados is None and not getattr(self, '_carregando_sessao', False):
+            cached = carregar_cache_json_sessao(self.element)
+            if cached is not None:
+                self._carregando_sessao = True
+                try:
+                    self._aplicar_json_dados(cached, silencioso=True)
+                finally:
+                    self._carregando_sessao = False
 
     def motivo_bloqueio(self, p):
         if p is None:
@@ -2043,11 +2234,11 @@ class Janela(forms.WPFWindow):
         if nd_txt is not None:
             self.TxtEletrodoPND.Text = nd_txt
 
-        # 5) Corrente Nominal -> Corrente_Datasheet (gravada junto com Dados da Bomba)
+        # 5) Corrente Nominal -> campo Corrente (A) em Dados da Bomba + Inversor
         self._json_extras = {}
-        corr_txt = fmt_num_br(carga.get('correnteNominal'))
-        if corr_txt is not None:
-            self._json_extras[u'Corrente_Datasheet'] = (u'Corrente_Datasheet (A)', corr_txt)
+        corr_txt = fmt_num_br(carga.get('correnteNominal'), 2)
+        if corr_txt is not None and 'Corrente' in self.campos and not self.campos['Corrente'].IsReadOnly:
+            self.campos['Corrente'].Text = corr_txt
 
         # 6) Cabo dimensionado (Phase-Pump) para lançamento em eletrodutos
         self._cabo_json = extrair_cabo_json(dados, carga)
@@ -2055,6 +2246,12 @@ class Janela(forms.WPFWindow):
 
         self.atualizar_campos()
         self.atualizar_previa_eletrodos()
+        if corr_txt is not None and hasattr(self, 'TxtCorrenteInversor'):
+            self.TxtCorrenteInversor.Text = corr_txt
+        self.atualizar_inversor()
+
+        if not silencioso and self.element is not None:
+            salvar_cache_json_sessao(self.element, dados)
 
         if silencioso:
             return
@@ -2183,6 +2380,39 @@ class Janela(forms.WPFWindow):
             return None, False
         return d, (d > 200.0)
 
+    def _dimensoes_quadro_mm(self, quadro):
+        """Lê ALTURA, LARGURA e PROFUNDIDADE (em mm) do quadro selecionado (instância ou tipo)."""
+        if quadro is None:
+            return None
+        tipo = doc.GetElement(quadro.GetTypeId())
+        dims = []
+        for nome_p in (u'ALTURA', u'LARGURA', u'PROFUNDIDADE'):
+            val_mm = None
+            for holder in (quadro, tipo):
+                if holder is None:
+                    continue
+                p = holder.LookupParameter(nome_p)
+                if p is None:
+                    for cand in holder.Parameters:
+                        try:
+                            if to_text(cand.Definition.Name).strip().upper() == nome_p:
+                                p = cand
+                                break
+                        except Exception:
+                            continue
+                if p is not None and p.HasValue and p.StorageType == DB.StorageType.Double:
+                    val_mm = int(round(p.AsDouble() * 304.8))
+                    break
+            if val_mm is None or val_mm <= 0:
+                return None
+            dims.append(val_mm)
+        return tuple(dims)
+
+    def _eh_quadro_inversor_selecionado(self):
+        sel = self.CmbQuadroMarca.SelectedItem
+        txt_sel = to_text(sel.Content if hasattr(sel, 'Content') else sel).strip()
+        return txt_sel == u'Quadro Metálico (Inversor Solar)'
+
     def gerar_textos(self, forcar=False):
         """Refaz as descrições; o texto editado à mão só é trocado ao mudar de bomba."""
         raw = self.valor_campo('Fase')
@@ -2196,12 +2426,20 @@ class Janela(forms.WPFWindow):
         bomba = u'Motobomba Centrífuga Submersa, {}, {} V, {} CV, {} m³/h @ {} mca'.format(
             fase, tensao, potencia, vazao, mca)
 
-        fase_q = self.fase_do_quadro(raw, fase)
-        dist_m, eh_distante = self.info_distancia_quadro()
-        sufixo_rele = u' com Relé de Subcarga' if eh_distante else u' com Relé de Nível'
+        if self._eh_quadro_inversor_selecionado():
+            dims = self._dimensoes_quadro_mm(self.quadro_atual())
+            dim_txt = u'{} × {} × {}'.format(dims[0], dims[1], dims[2]) if dims else u'500 × 400 × 200'
+            quadro = (
+                u'Quadro de Comando para Inversor Solar, metálico, de sobrepor, '
+                u'dimensões mínimas de {} mm, grau de proteção IP54 ou superior, completo com placa de montagem'
+            ).format(dim_txt)
+        else:
+            fase_q = self.fase_do_quadro(raw, fase)
+            dist_m, eh_distante = self.info_distancia_quadro()
+            sufixo_rele = u' com Relé de Subcarga' if eh_distante else u' com Relé de Nível'
 
-        quadro = u'Quadro de Comando de Bomba {} CV {} V {}{}'.format(
-            potencia, tensao, fase_q, sufixo_rele)
+            quadro = u'Quadro de Comando de Bomba {} CV {} V {}{}'.format(
+                potencia, tensao, fase_q, sufixo_rele)
 
         if forcar or self.TxtBombaNovo.Text == self.gerado_bomba:
             self.TxtBombaNovo.Text = bomba
@@ -2257,6 +2495,60 @@ class Janela(forms.WPFWindow):
                     break
         self.CmbQuadros.SelectedIndex = indice
 
+    def carregar_inversores(self):
+        if not hasattr(self, 'CmbInversores'):
+            return
+        lista = coletar_inversores_projeto()
+        self.inversores = [inv[1] for inv in lista]
+        self.CmbInversores.ItemsSource = [inv[0] for inv in lista]
+        if not lista:
+            for ctrl in (self.CmbInversores, self.BtnZoomInversor, self.TxtInversorNovo,
+                         self.TxtInversorModelo, self.BtnGravarInversor):
+                ctrl.IsEnabled = False
+            self.TxtInversorAtual.Text = SEM_VALOR
+            self.TxtInversorDestino.Visibility = Visibility.Visible
+            self.TxtInversorDestino.Text = u'Nenhum inversor encontrado no projeto (use "Inversor" no nome da família).'
+            self.atualizar_inversor()
+            return
+        for ctrl in (self.CmbInversores, self.BtnZoomInversor, self.TxtInversorNovo,
+                     self.TxtInversorModelo, self.BtnGravarInversor):
+            ctrl.IsEnabled = True
+        self.CmbInversores.SelectedIndex = 0
+        self.atualizar_inversor()
+
+    def inversor_atual(self):
+        if not getattr(self, 'inversores', None):
+            return None
+        i = self.CmbInversores.SelectedIndex
+        return self.inversores[i] if 0 <= i < len(self.inversores) else None
+
+    def atualizar_inversor(self):
+        if not hasattr(self, 'TxtInversorCalc'):
+            return
+        inv = self.inversor_atual()
+        if inv is not None:
+            self.mostrar_destino(inv, True, self.TxtInversorAtual, self.TxtInversorDestino, u'inversor(es)')
+        corr_txt = to_text(self.TxtCorrenteInversor.Text).strip()
+        tensao_txt = self.valor_campo('Tensao')
+        res, err = selecionar_inversor_cfw500(corr_txt, tensao_txt)
+        if err:
+            self.TxtInversorCalc.Text = err
+            self.TxtInversorCalc.Foreground = COR_DICA
+            return
+        c_inv = res['corrente_nominal_inversor_a']
+        c_fmt = to_text(int(round(c_inv))) if abs(c_inv - round(c_inv)) < 1e-6 else u'{:.1f}'.format(c_inv).replace(u'.', u',')
+        self.TxtInversorCalc.Text = (
+            u'I_ref = {:.2f} A  →  {} ({} A, Carcaça {})  [{}]'
+            .format(res['corrente_referencia_a'], res['modelo'], c_fmt, res['carcaca'], res['status'])
+            .replace(u'.', u',')
+        )
+        self.TxtInversorCalc.Foreground = brush('#1E5F4A') if res['status'] == u'ATENDE' else brush('#9A5B00')
+        self.TxtInversorNovo.Text = (
+            u'Inversor de Frequência para Bombeamento Solar, {} V, Saída Trifásica, {} A, IP20'
+            .format(res['classe_tensao_v'], c_fmt)
+        )
+        self.TxtInversorModelo.Text = u'REF.: WEG CFW500'
+
     def quadro_atual(self):
         i = self.CmbQuadros.SelectedIndex
         return self.quadros[i] if 0 <= i < len(self.quadros) else None
@@ -2286,12 +2578,15 @@ class Janela(forms.WPFWindow):
             self.TxtQuadroMarcaOutro.Visibility = Visibility.Visible
         else:
             self.TxtQuadroMarcaOutro.Visibility = Visibility.Collapsed
+        self.gerar_textos()
 
     def valor_marca_quadro(self):
         sel = self.CmbQuadroMarca.SelectedItem
         if sel is None:
             return u''
         txt_sel = to_text(sel.Content if hasattr(sel, 'Content') else sel).strip()
+        if txt_sel == u'Quadro Metálico (Inversor Solar)':
+            return u''
         if txt_sel == u'Outro':
             return to_text(self.TxtQuadroMarcaOutro.Text).strip()
         return txt_sel
@@ -2323,7 +2618,7 @@ class Janela(forms.WPFWindow):
         return u'REF.: EBARA BMS'
 
     def selecionar_marca_quadro(self, valor):
-        opcoes = [u'REF.: EBARA BMS', u'REF.: EBARA STS', u'REF.: EBARA APS']
+        opcoes = [u'REF.: EBARA BMS', u'REF.: EBARA STS', u'REF.: EBARA APS', u'Quadro Metálico (Inversor Solar)']
         if valor in opcoes:
             for item in self.CmbQuadroMarca.Items:
                 c = to_text(item.Content if hasattr(item, 'Content') else item)
@@ -2377,12 +2672,16 @@ class Janela(forms.WPFWindow):
                 self.TxtDistanciaQuadro.FontWeight = FontWeights.Normal
                 self.TxtDistanciaQuadro.Visibility = Visibility.Visible
 
+            nome_q = to_text(self.CmbQuadros.SelectedItem).lower()
+            eh_metalico = any(k in nome_q for k in (u'inversor', u'metálico', u'metalico', u'solar', u'caixa'))
             p_modelo, _ = localizar_modelo(quadro, False)
             val = to_text(p_modelo.AsString()).strip() if p_modelo and p_modelo.AsString() else u''
             if not val:
                 p_marca, _ = localizar_marca(quadro, False)
                 val = to_text(p_marca.AsString()).strip() if p_marca and p_marca.AsString() else u''
-            if val == u'REF.: EBARA APS':
+            if eh_metalico:
+                self.selecionar_marca_quadro(u'Quadro Metálico (Inversor Solar)')
+            elif val == u'REF.: EBARA APS':
                 self.selecionar_marca_quadro(val)
             else:
                 self.selecionar_marca_quadro(self.marca_sugerida_quadro())
@@ -2666,12 +2965,17 @@ class Janela(forms.WPFWindow):
             if (to_text(self.TxtEletrodoPNE.Text).strip()
                     and to_text(self.TxtEletrodoPND.Text).strip()):
                 funcoes.append('eletrodos')
+        if getattr(self, 'inversores', None) and self._eh_quadro_inversor_selecionado():
+            if to_text(self.TxtInversorNovo.Text).strip():
+                funcoes.append('inversor')
         self.executar(funcoes)
 
     def dados_funcao(self, funcao):
         """(elemento, texto, preferir_tipo, nome para mostrar)"""
         if funcao == 'bomba':
             return self.element, to_text(self.TxtBombaNovo.Text).strip(), True, u'Bomba'
+        if funcao == 'inversor':
+            return self.inversor_atual(), to_text(self.TxtInversorNovo.Text).strip(), True, u'Inversor'
         quadro = self.quadro_atual()
         return quadro, to_text(self.TxtQuadroNovo.Text).strip(), False, u'Quadro'
 
@@ -2965,9 +3269,16 @@ class Janela(forms.WPFWindow):
                         problemas.append((quadro, erro_amigavel(ex)))
                     continue
                 el, texto, preferir_tipo, nome = self.dados_funcao(funcao)
-                rotulo = nome if funcao == 'bomba' else u'Quadro {}'.format(to_text(self.CmbQuadros.SelectedItem))
+                if funcao == 'bomba':
+                    rotulo = nome
+                    texto_marca = to_text(self.TxtBombaMarca.Text).strip()
+                elif funcao == 'inversor':
+                    rotulo = u'Inversor {}'.format(to_text(self.CmbInversores.SelectedItem))
+                    texto_marca = to_text(self.TxtInversorModelo.Text).strip()
+                else:
+                    rotulo = u'Quadro {}'.format(to_text(self.CmbQuadros.SelectedItem))
+                    texto_marca = self.valor_marca_quadro()
                 try:
-                    texto_marca = to_text(self.TxtBombaMarca.Text).strip() if funcao == 'bomba' else self.valor_marca_quadro()
                     avisos = gravar_descricao(el, texto, preferir_tipo, nome, texto_marca, usar_modelo=True)
                     gravou = True
                     msg_grav = u'{}: descrição gravada.'.format(rotulo)
