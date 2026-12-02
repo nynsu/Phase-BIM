@@ -1024,6 +1024,119 @@ def detectar_outras_bitolas_eletrodutos(eletrodutos, secao_atual):
                   key=lambda item: natural_key(item[0]))
 
 
+DIAMETRO_EXT_CABO_MM = {
+    1.5: 6.0,
+    2.5: 6.4,
+    4.0: 6.9,
+    6.0: 7.4,
+    10.0: 8.3,
+    16.0: 9.3,
+    25.0: 11.0,
+    35.0: 12.1,
+    50.0: 13.8,
+    70.0: 15.5,
+    95.0: 17.8,
+    120.0: 19.4,
+    150.0: 21.5,
+    185.0: 23.8,
+    240.0: 26.8,
+}
+DIAMETROS_COMERCIAIS_MM = [16, 20, 25, 32, 40, 50, 63, 75, 90, 110]
+
+
+def _diametro_ext_cabo_mm(secao_mm2):
+    s = float(secao_mm2)
+    if s in DIAMETRO_EXT_CABO_MM:
+        return DIAMETRO_EXT_CABO_MM[s]
+    return max(4.5, math.sqrt(s / 0.7854) + 4.2)
+
+
+def _diametro_interno_eletroduto_mm(el):
+    """Lê o diâmetro interno (ou nominal) do eletroduto em mm."""
+    for bip in (DB.BuiltInParameter.RBS_CONDUIT_INNER_DIAM_PARAM,
+                DB.BuiltInParameter.RBS_CONDUIT_DIAMETER_PARAM):
+        try:
+            p = el.get_Parameter(bip)
+            if p is not None and p.HasValue:
+                mm = DB.UnitUtils.ConvertFromInternalUnits(p.AsDouble(), DB.UnitTypeId.Millimeters)
+                if mm > 0:
+                    return mm
+        except Exception:
+            continue
+    return None
+
+
+def _extrair_secao_param_mm2(nome_param):
+    m = re.match(r'^\s*(\d+(?:[.,]\d+)?)\s*mm[²2]_', to_text(nome_param))
+    if not m:
+        return None
+    try:
+        return float(m.group(1).replace(u',', u'.'))
+    except Exception:
+        return None
+
+
+def verificar_diametro_eletrodutos(eletrodutos, cabo_info, limpar_outras=False):
+    """Verifica a taxa de ocupação pela NBR 5410 (53% 1 cabo, 31% 2 cabos, 40% >=3 cabos).
+    Retorna (inadequados, max_ocup_pct, limite_pct).
+    inadequados: [(el, d_int_mm, ocup_pct, lim_pct, d_rec_mm)]
+    """
+    cands_atual = set(_nomes_param_secao_fase_a(cabo_info['secao']))
+    d_ext_novo = _diametro_ext_cabo_mm(cabo_info['secao'])
+    area_novo_unit = math.pi * (d_ext_novo / 2.0) ** 2
+
+    inadequados = []
+    max_ocup = 0.0
+    lim_ref = 40.0
+
+    for el in eletrodutos:
+        d_int = _diametro_interno_eletroduto_mm(el)
+        if d_int is None or d_int <= 0:
+            continue
+        area_duto = math.pi * (d_int / 2.0) ** 2
+
+        total_qtd = int(cabo_info['qtd'])
+        area_cabos = total_qtd * area_novo_unit
+
+        if not limpar_outras:
+            for p in el.Parameters:
+                try:
+                    nome = to_text(p.Definition.Name)
+                    if nome in cands_atual:
+                        continue
+                    sec = _extrair_secao_param_mm2(nome)
+                    if sec is None:
+                        continue
+                    qtd_ex = _ler_qtd_parametro(p)
+                    if qtd_ex is not None and qtd_ex > 0:
+                        d_ex = _diametro_ext_cabo_mm(sec)
+                        total_qtd += int(round(qtd_ex))
+                        area_cabos += qtd_ex * (math.pi * (d_ex / 2.0) ** 2)
+                except Exception:
+                    continue
+
+        if total_qtd <= 1:
+            limite = 0.53
+        elif total_qtd == 2:
+            limite = 0.31
+        else:
+            limite = 0.40
+
+        ocup = area_cabos / area_duto
+        ocup_pct = ocup * 100.0
+        lim_pct = limite * 100.0
+        if ocup_pct > max_ocup:
+            max_ocup = ocup_pct
+            lim_ref = lim_pct
+
+        if ocup > limite:
+            d_min_mm = 2.0 * math.sqrt((area_cabos / limite) / math.pi)
+            d_rec = next((dc for dc in DIAMETROS_COMERCIAIS_MM if dc >= d_min_mm), int(math.ceil(d_min_mm)))
+            inadequados.append((el, d_int, ocup_pct, lim_pct, d_rec))
+
+    return inadequados, max_ocup, lim_ref
+
+
 def gravar_cabo_eletrodutos(eletrodutos, cabo_info, limpar_outras=False):
     """Grava a quantidade de cabos em Xmm²_Fase A e o tipo em 'Tipo de Condutor' nos eletrodutos."""
     cands_sec = _nomes_param_secao_fase_a(cabo_info['secao'])
@@ -3510,6 +3623,26 @@ def _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede):
             return None
         limpar_outras = bool(resp)
 
+    inadequados, max_ocup, lim_ref = verificar_diametro_eletrodutos(
+        eletrodutos, cabo, limpar_outras=limpar_outras)
+    if inadequados:
+        itens_d = []
+        for el, d_int, ocup_pct, lim_pct, d_rec in inadequados[:8]:
+            itens_d.append(
+                u'• ID {} (Ø int. {:.1f} mm): ocupação {:.1f}% > limite {:.0f}% → mín. recomendado Ø {} mm'.format(
+                    eid_value(el.Id), d_int, ocup_pct, lim_pct, d_rec
+                ).replace(u'.', u',')
+            )
+        if len(inadequados) > 8:
+            itens_d.append(u'• ... e mais {} eletroduto(s)'.format(len(inadequados) - 8))
+        msg_d = (
+            u'Atenção (NBR 5410): {} eletroduto(s) selecionado(s) está(ão) subdimensionado(s) para {}:\n\n'
+            u'{}\n\n'
+            u'Deseja gravar o cabo mesmo assim?'
+        ).format(len(inadequados), cabo['descricao'], u'\n'.join(itens_d))
+        if not forms.alert(msg_d, title=u'Diâmetro de eletroduto insuficiente', yes=True, no=True):
+            return None
+
     try:
         atualizados, zerados, problemas, avisos = gravar_cabo_eletrodutos(
             eletrodutos, cabo, limpar_outras=limpar_outras)
@@ -3525,6 +3658,12 @@ def _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede):
     linhas.append(u'Eletrodutos atualizados: {} de {}'.format(atualizados, len(eletrodutos)))
     if zerados > 0:
         linhas.append(u'Outras bitolas zeradas: {} campo(s)'.format(zerados))
+    if not inadequados and max_ocup > 0:
+        linhas.append(u'NBR 5410: diâmetro OK (ocupação máx. {:.1f}% / limite {:.0f}%)'.format(
+            max_ocup, lim_ref).replace(u'.', u','))
+    elif inadequados:
+        linhas.append(u'NBR 5410: {} eletroduto(s) acima do limite de ocupação ({:.0f}%)'.format(
+            len(inadequados), lim_ref))
     if avisos:
         linhas.append(u'Avisos do Revit: ' + u'; '.join(avisos))
     return (linhas, problemas)
