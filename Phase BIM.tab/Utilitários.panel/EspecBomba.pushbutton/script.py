@@ -264,6 +264,23 @@ def localizar_dado(el, elem_type, nomes):
     return reserva or (None, False)
 
 
+def localizar_profundidade_param(el, elem_type, nomes):
+    """Localiza parâmetro de profundidade customizado ou cai para Elevação do nível (negativa)."""
+    p, no_tipo = localizar_dado(el, elem_type, nomes)
+    if p is not None:
+        return p, no_tipo, False
+    if el is not None:
+        for bip in (DB.BuiltInParameter.INSTANCE_ELEVATION_PARAM,
+                    DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM):
+            try:
+                p_el = el.get_Parameter(bip)
+                if p_el is not None:
+                    return p_el, False, True
+            except Exception:
+                continue
+    return None, False, False
+
+
 def valor_bruto(p):
     if p is None or not p.HasValue:
         return None
@@ -1316,26 +1333,36 @@ def ler_profundidade_bomba_metros(bomba):
         return None
     tipo = doc.GetElement(bomba.GetTypeId())
     p, _ = localizar_dado(bomba, tipo, PARAMETROS_PROFUNDIDADE_BOMBA)
-    if p is None or not p.HasValue:
-        return None
-    try:
-        if p.StorageType == DB.StorageType.Double:
-            try:
-                if p.Definition.GetDataType() == DB.SpecTypeId.Length:
+    if p is not None and p.HasValue:
+        try:
+            if p.StorageType == DB.StorageType.Double:
+                try:
+                    if p.Definition.GetDataType() == DB.SpecTypeId.Length:
+                        val = interno_para_metros(p.AsDouble())
+                    else:
+                        val = float(p.AsDouble())
+                except Exception:
                     val = interno_para_metros(p.AsDouble())
-                else:
-                    val = float(p.AsDouble())
-            except Exception:
-                val = interno_para_metros(p.AsDouble())
-            return val if val > 0 else None
-        if p.StorageType == DB.StorageType.Integer:
-            val = float(p.AsInteger())
-            return val if val > 0 else None
-        if p.StorageType == DB.StorageType.String:
-            val = valor_numero(p.AsString())
-            return val if (val is not None and val > 0) else None
-    except Exception:
-        return None
+                return val if val > 0 else None
+            if p.StorageType == DB.StorageType.Integer:
+                val = float(p.AsInteger())
+                return val if val > 0 else None
+            if p.StorageType == DB.StorageType.String:
+                val = valor_numero(p.AsString())
+                return val if (val is not None and val > 0) else None
+        except Exception:
+            return None
+
+    for bip in (DB.BuiltInParameter.INSTANCE_ELEVATION_PARAM,
+                DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM):
+        try:
+            p_el = bomba.get_Parameter(bip)
+            if p_el is not None and p_el.HasValue:
+                elev_m = interno_para_metros(p_el.AsDouble())
+                if elev_m < -1e-6:
+                    return abs(elev_m)
+        except Exception:
+            continue
     return None
 
 
@@ -2222,7 +2249,23 @@ class Janela(forms.WPFWindow):
             self.TxtFase.Text = self.nome_fase(raw) if raw else SEM_VALOR
             self.preparar_campo(self.TxtFase, p)
 
+        self._prof_eh_elevacao = False
         for chave, nomes, rotulo, casas in DADOS:
+            if chave == 'Profundidade':
+                p, no_tipo, eh_elev = localizar_profundidade_param(el, tipo, nomes)
+                self._prof_eh_elevacao = eh_elev
+                self.info[chave] = (p, no_tipo, rotulo)
+                if eh_elev and p is not None and p.HasValue:
+                    try:
+                        elev_m = interno_para_metros(p.AsDouble())
+                        txt_prof = format_number(to_text(abs(elev_m)), casas) if elev_m < -1e-6 else SEM_VALOR
+                    except Exception:
+                        txt_prof = SEM_VALOR
+                    self.campos[chave].Text = txt_prof
+                else:
+                    self.campos[chave].Text = format_number(valor_bruto(p), casas)
+                self.preparar_campo(self.campos[chave], p)
+                continue
             p, no_tipo = localizar_dado(el, tipo, nomes)
             self.info[chave] = (p, no_tipo, rotulo)
             self.campos[chave].Text = format_number(valor_bruto(p), casas)
@@ -2278,6 +2321,12 @@ class Janela(forms.WPFWindow):
             p, _, rotulo = self.info[chave]
             depois = self.valor_campo(chave)
             if p is not None and not p.IsReadOnly and depois != self.originais[chave]:
+                if chave == 'Profundidade' and getattr(self, '_prof_eh_elevacao', False):
+                    num_p = valor_numero(depois)
+                    if num_p is not None and num_p > 0:
+                        depois_gravar = u'-' + to_text(depois).lstrip(u'+-')
+                        saida.append((p, rotulo + u' (Elevação)', self.originais[chave], depois_gravar))
+                        continue
                 saida.append((p, rotulo, self.originais[chave], depois))
         extras = getattr(self, '_json_extras', {}) or {}
         for nomes_param, (rotulo_ex, valor_ex) in extras.items():
@@ -2386,7 +2435,13 @@ class Janela(forms.WPFWindow):
         if rend_txt is not None and 'Rendimento' in self.campos and not self.campos['Rendimento'].IsReadOnly:
             self.campos['Rendimento'].Text = rend_txt
 
-        prof_txt = fmt_num_br(proj.get('profundidade_bomba_m'))
+        prof_val = proj.get('profundidade_bomba_m')
+        if prof_val is None and proj.get('nd_m') is not None:
+            try:
+                prof_val = float(proj.get('nd_m')) + 10.0
+            except Exception:
+                prof_val = None
+        prof_txt = fmt_num_br(prof_val)
         if prof_txt is not None and 'Profundidade' in self.campos and not self.campos['Profundidade'].IsReadOnly:
             self.campos['Profundidade'].Text = prof_txt
 
