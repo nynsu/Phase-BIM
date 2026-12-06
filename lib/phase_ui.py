@@ -1,12 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Utilitário compartilhado de diálogos visuais (Phase BIM).
+"""Utilitário compartilhado de UI Material Design 3 (Phase BIM).
 
-Padroniza todas as janelas de alerta/confirmação/sucesso/falha no estilo Phase BIM:
-  - info    (Azul):    #184C87
-  - confirm (Amarelo): #D97706
-  - success (Verde):   #1E7B4A
-  - error   (Vermelho):#A93232
+Fornece:
+  - aplicar_tema_md3(win): aplica o tema Material Design 3 (semente verde-oliva do banner)
+    definido em lib/PhaseMD3Theme.xaml a qualquer WPFWindow.
+  - alert(...) / instalar_alertas(): diálogos modais MD3 padronizados com fundo escurecido:
+      - info    (Azul):    #1D5A96
+      - confirm (Amarelo): #C77700
+      - success (Verde):   #2E6B3E
+      - error   (Vermelho):#BA1A1A
 """
+import codecs
+import os
 import sys
 
 import clr
@@ -15,11 +20,11 @@ clr.AddReference('PresentationCore')
 clr.AddReference('WindowsBase')
 
 import System
-from System.Windows import Thickness, Visibility, WindowStartupLocation
-from System.Windows.Controls import Button, TextBox
+from System.Windows import LogicalTreeHelper, Thickness, Visibility, WindowStartupLocation
+from System.Windows.Controls import Border, Button, Control, Panel, TextBlock
 from System.Windows.Input import Key
 from System.Windows.Markup import XamlReader
-from System.Windows.Media import Brushes, Color, SolidColorBrush
+from System.Windows.Media import Color, SolidColorBrush
 
 from pyrevit import forms
 
@@ -29,12 +34,14 @@ except NameError:
     _TXT_TYPES = (str,)
 
 _ORIG_ALERT = getattr(forms, '_phase_orig_alert', forms.alert)
+_MD3_XAML_PATH = os.path.join(os.path.dirname(__file__), u'PhaseMD3Theme.xaml')
+_MD3_XAML_CACHE = None
 
 THEMES = {
-    'info': '#184C87',
-    'confirm': '#D97706',
-    'success': '#1E7B4A',
-    'error': '#A93232',
+    'info': '#1D5A96',
+    'confirm': '#C77700',
+    'success': '#2E6B3E',
+    'error': '#BA1A1A',
 }
 
 DEFAULT_TITLES = {
@@ -55,20 +62,21 @@ DIALOG_XAML = u'''
         Topmost="True"
         WindowStartupLocation="CenterScreen"
         SizeToContent="Height"
-        Width="460"
-        MinHeight="165"
+        Width="470"
+        MinHeight="170"
         MaxHeight="560"
         FontFamily="Segoe UI"
         FontSize="12.5"
-        Foreground="#1E2530">
+        Foreground="#1A1D17">
     <Window.Resources>
         <Style x:Key="BtnSec" TargetType="Button">
-            <Setter Property="Background" Value="#F3F5F8"/>
-            <Setter Property="Foreground" Value="#1E2530"/>
-            <Setter Property="BorderBrush" Value="#B9C3D0"/>
+            <Setter Property="Background" Value="#F2F5EC"/>
+            <Setter Property="Foreground" Value="#1A1D17"/>
+            <Setter Property="BorderBrush" Value="#B9C0AF"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="14,6"/>
-            <Setter Property="MinWidth" Value="80"/>
+            <Setter Property="Padding" Value="16,6"/>
+            <Setter Property="MinWidth" Value="84"/>
+            <Setter Property="MinHeight" Value="32"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -77,16 +85,16 @@ DIALOG_XAML = u'''
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                CornerRadius="16" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E5EAF1"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F5FA8"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#E3EBD6"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#4A662C"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#D6E0EC"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#D3DFC0"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -94,24 +102,25 @@ DIALOG_XAML = u'''
             </Setter>
         </Style>
         <Style x:Key="BtnPri" TargetType="Button" BasedOn="{StaticResource BtnSec}">
-            <Setter Property="Background" Value="#1F5FA8"/>
+            <Setter Property="Background" Value="#4A662C"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#1F5FA8"/>
+            <Setter Property="BorderBrush" Value="#4A662C"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                CornerRadius="16" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#184E8C"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#3E5724"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3E5724"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#133E70"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#31461C"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -120,11 +129,11 @@ DIALOG_XAML = u'''
         </Style>
     </Window.Resources>
     <Grid x:Name="RootBackdrop" Background="Transparent">
-        <Border x:Name="CardBorder" Margin="10" Width="460" MinHeight="165" MaxHeight="560"
+        <Border x:Name="CardBorder" Margin="12" Width="460" MinHeight="170" MaxHeight="560"
                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                Background="White" BorderBrush="#BFC8D4" BorderThickness="1" CornerRadius="8">
+                Background="#F8FAF3" BorderBrush="#C5C9BC" BorderThickness="1" CornerRadius="20">
             <Border.Effect>
-                <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.28" Color="#101824"/>
+                <DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.30" Color="#10140E"/>
             </Border.Effect>
             <Grid>
                 <Grid.RowDefinitions>
@@ -133,23 +142,23 @@ DIALOG_XAML = u'''
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Border x:Name="BrdHeader" Grid.Row="0" Background="#184C87" CornerRadius="7,7,0,0" Padding="16,11">
-                    <TextBlock x:Name="TxtTitle" Text="Informação" Foreground="White" FontSize="14" FontWeight="Bold"
+                <Border x:Name="BrdHeader" Grid.Row="0" Background="#1D5A96" CornerRadius="19,19,0,0" Padding="20,13">
+                    <TextBlock x:Name="TxtTitle" Text="Informação" Foreground="White" FontSize="14.5" FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis"/>
                 </Border>
 
                 <ScrollViewer Grid.Row="1" MaxHeight="360" VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled" Padding="16,14,16,10">
+                              HorizontalScrollBarVisibility="Disabled" Padding="20,16,20,10">
                     <StackPanel>
                         <TextBox x:Name="TxtMsg" IsReadOnly="True" BorderThickness="0" Background="Transparent"
-                                 TextWrapping="Wrap" Foreground="#243040" FontSize="12.5" Padding="0"/>
+                                 TextWrapping="Wrap" Foreground="#1A1D17" FontSize="12.5" Padding="0"/>
                         <TextBlock x:Name="TxtSubMsg" Visibility="Collapsed" TextWrapping="Wrap"
-                                   Foreground="#526071" FontSize="11.5" Margin="0,8,0,0"/>
+                                   Foreground="#45493E" FontSize="11.5" Margin="0,8,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
 
                 <StackPanel x:Name="PnlButtons" Grid.Row="2" Orientation="Horizontal"
-                            HorizontalAlignment="Right" Margin="16,6,16,14"/>
+                            HorizontalAlignment="Right" Margin="20,8,20,16"/>
             </Grid>
         </Border>
     </Grid>
@@ -181,11 +190,111 @@ def _brush(hex_str):
     return br
 
 
+def _hex_of_brush(br):
+    if isinstance(br, SolidColorBrush):
+        c = br.Color
+        return '#{:02X}{:02X}{:02X}'.format(c.R, c.G, c.B)
+    return None
+
+
+def _carregar_md3_dict():
+    global _MD3_XAML_CACHE
+    if _MD3_XAML_CACHE is None and os.path.exists(_MD3_XAML_PATH):
+        with codecs.open(_MD3_XAML_PATH, 'r', encoding='utf-8') as f:
+            _MD3_XAML_CACHE = f.read()
+    if not _MD3_XAML_CACHE:
+        return None
+    return XamlReader.Parse(_MD3_XAML_CACHE)
+
+
+# Remapeamento automatico de cores legadas (azul Phase BIM antigo) -> Material Design 3 (verde-oliva do banner)
+_BG_REMAP = {
+    '#184C87': '#22271E',  # Banner antigo -> Banner escuro grafite-oliva
+    '#1E2A38': '#22271E',  # Banner escuro antigo -> Banner grafite-oliva
+    '#1F5FA8': '#4A662C',  # Azul primario -> Olive primary
+    '#F4F6F9': '#F8FAF3',  # Fundo janela -> MD3 Surface
+    '#EEF4FB': '#EAF2DF',  # Card destaque azul -> MD3 Tonal sage
+    '#EBF3FC': '#EAF2DF',
+    '#F7F9FB': '#EFF2E9',  # ReadOnly antigo -> SurfaceContainer
+    '#F0F5FA': '#EAF2DF',
+}
+
+_BORDER_REMAP = {
+    '#B9CEE8': '#B8C9A1',
+    '#1F5FA8': '#4A662C',
+    '#184C87': '#4A662C',
+    '#D5DCE5': '#C5C9BC',
+    '#CBD4DF': '#C5C9BC',
+}
+
+_FG_REMAP = {
+    '#184C87': '#2D4217',
+    '#1F5FA8': '#4A662C',
+    '#1E2A38': '#1A1D17',
+    '#B8D4F0': '#C8D8B2',  # Subtitulo no banner -> sage claro
+}
+
+
+def _remap_visual_tree(obj):
+    if obj is None:
+        return
+    try:
+        if isinstance(obj, Border):
+            hx_bg = _hex_of_brush(obj.Background)
+            if hx_bg in _BG_REMAP:
+                obj.Background = _brush(_BG_REMAP[hx_bg])
+                if hx_bg in ('#184C87', '#1E2A38'):
+                    obj.BorderBrush = _brush('#9DB47E')
+                    obj.BorderThickness = Thickness(0, 0, 0, 2.5)
+            hx_bd = _hex_of_brush(obj.BorderBrush)
+            if hx_bd in _BORDER_REMAP:
+                obj.BorderBrush = _brush(_BORDER_REMAP[hx_bd])
+        elif isinstance(obj, Panel):
+            hx_bg = _hex_of_brush(obj.Background)
+            if hx_bg in _BG_REMAP:
+                obj.Background = _brush(_BG_REMAP[hx_bg])
+        elif isinstance(obj, TextBlock):
+            hx_fg = _hex_of_brush(obj.Foreground)
+            if hx_fg in _FG_REMAP:
+                obj.Foreground = _brush(_FG_REMAP[hx_fg])
+        elif isinstance(obj, Control):
+            hx_bg = _hex_of_brush(obj.Background)
+            if hx_bg in _BG_REMAP:
+                obj.Background = _brush(_BG_REMAP[hx_bg])
+    except Exception:
+        pass
+
+    try:
+        for child in LogicalTreeHelper.GetChildren(obj):
+            if isinstance(child, System.Windows.DependencyObject):
+                _remap_visual_tree(child)
+    except Exception:
+        pass
+
+
+def aplicar_tema_md3(win):
+    """Aplica o tema Material Design 3 (PhaseMD3Theme.xaml) a uma WPFWindow já carregada."""
+    if win is None:
+        return
+    try:
+        md3 = _carregar_md3_dict()
+        if md3 is not None:
+            for key in list(md3.Keys):
+                try:
+                    win.Resources[key] = md3[key]
+                except Exception:
+                    pass
+            win.Background = md3['BrushSurface']
+            win.Foreground = md3['BrushOnSurface']
+        _remap_visual_tree(win)
+    except Exception:
+        pass
+
+
 def _inferir_tipo(msg, title, ok=True, cancel=False, yes=False, no=False, exitscript=False):
     m = _to_text(msg).lower()
     t = _to_text(title).lower()
 
-    # 1) Falha / Erro explícito
     err_title_kw = (u'erro', u'falha', u'bloquead', u'inválid', u'invalid', u'sem conectividade')
     err_msg_kw = (
         u'erro ao ', u'não foi possível', u'nao foi possivel',
@@ -197,14 +306,12 @@ def _inferir_tipo(msg, title, ok=True, cancel=False, yes=False, no=False, exitsc
     if exitscript and any(k in m for k in (u'abra um projeto', u'nenhum', u'não encontrad', u'nao encontrad')):
         return 'error'
 
-    # 2) Confirmação / Aviso (botões de escolha ou alertas de atenção)
     if yes or no or cancel:
         return 'confirm'
     warn_title_kw = (u'aviso', u'atenção', u'atencao', u'confirm', u'insuficiente', u'dados não gravados')
     if any(k in t for k in warn_title_kw):
         return 'confirm'
 
-    # 3) Sucesso explícito
     ok_kw = (
         u'sucesso', u'concluído', u'concluido', u'atualizado', u'atualizada',
         u'atualizados', u'atualizadas', u'gravado', u'gravada', u'gravados',
@@ -214,7 +321,6 @@ def _inferir_tipo(msg, title, ok=True, cancel=False, yes=False, no=False, exitsc
     if any(k in t for k in ok_kw) or any(k in m for k in ok_kw):
         return 'success'
 
-    # 4) Informação padrão
     return 'info'
 
 
@@ -244,7 +350,7 @@ def _apply_parent_backdrop(win, backdrop):
 def alert(msg, title=None, sub_msg=None, expanded=None, footer='',
           ok=True, cancel=False, yes=False, no=False, retry=False,
           warn_icon=True, options=None, exitscript=False, kind=None):
-    """Exibe diálogo modal padronizado Phase BIM compatível com pyrevit.forms.alert."""
+    """Exibe diálogo modal MD3 padronizado Phase BIM compatível com pyrevit.forms.alert."""
     if options:
         res = _ORIG_ALERT(
             msg, title=title or u'Phase BIM', sub_msg=sub_msg,
@@ -348,7 +454,7 @@ def alert(msg, title=None, sub_msg=None, expanded=None, footer='',
 
 
 def instalar_alertas():
-    """Substitui pyrevit.forms.alert pelo diálogo padronizado Phase BIM na extensão atual."""
+    """Substitui pyrevit.forms.alert pelo diálogo MD3 padronizado Phase BIM."""
     if not hasattr(forms, '_phase_orig_alert'):
         forms._phase_orig_alert = _ORIG_ALERT
     forms.alert = alert

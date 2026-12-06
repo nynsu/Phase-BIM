@@ -611,7 +611,7 @@
         </Grid.RowDefinitions>
 
         <!-- ===================== BANNER ===================== -->
-        <Border Grid.Row="0" Style="{StaticResource Banner}">
+        <Border Grid.Row="0" Style="{DynamicResource Banner}">
             <StackPanel>
                 <TextBlock Text="Descrição da bomba" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
                 <TextBlock x:Name="TxtContexto" Text="Projeto ativo: —" Foreground="White" Opacity="0.9" Margin="0,2,0,0" TextWrapping="Wrap"/>
@@ -640,7 +640,7 @@
                         ToolTip="Centralizar vista do Revit na bomba selecionada"/>
                 <Button Grid.Column="3" x:Name="BtnImportarJson" Content="Importar JSON" Margin="6,0,0,0" Padding="10,4"
                         ToolTip="Importar dados da bomba, corrente e níveis (NE/ND) de um arquivo .json do Phase-Pump"/>
-                <TextBlock Grid.Column="4" x:Name="TxtBombasTotal" Style="{StaticResource Dica}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBlock Grid.Column="4" x:Name="TxtBombasTotal" Style="{DynamicResource Dica}" VerticalAlignment="Center" Margin="10,0,0,0"/>
             </Grid>
 
             <TabControl Grid.Row="1" Background="Transparent" BorderBrush="#C9D2DE" BorderThickness="1" Padding="10">
@@ -656,7 +656,7 @@
                         <!-- Dados da Bomba -->
                         <GroupBox x:Name="GrpDados" Grid.Column="0" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="Dados da Bomba" Style="{StaticResource Secao}" Margin="0"/>
+                                <TextBlock Text="Dados da Bomba" Style="{DynamicResource Secao}" Margin="0"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -703,12 +703,12 @@
                                 <TextBox Grid.Row="8" Grid.Column="1" x:Name="TxtRendimento" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="9" Text="Profundidade (m):" VerticalAlignment="Center" ToolTip="Parâmetro Profundidade da bomba"/>
                                 <TextBox Grid.Row="9" Grid.Column="1" x:Name="TxtProfundidade" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Row="10" Grid.ColumnSpan="2" x:Name="TxtDadosDestino" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                <TextBlock Grid.Row="10" Grid.ColumnSpan="2" x:Name="TxtDadosDestino" Style="{DynamicResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
                                 <StackPanel Grid.Row="11" Grid.ColumnSpan="2" Margin="0,8,0,0">
-                                    <Border x:Name="BrdCircuitoAviso" Style="{StaticResource AvisoAmarelo}" Visibility="Collapsed" Margin="0,0,0,6">
+                                    <Border x:Name="BrdCircuitoAviso" Style="{DynamicResource AvisoAmarelo}" Visibility="Collapsed" Margin="0,0,0,6">
                                         <TextBlock x:Name="TxtCircuitoAviso" TextWrapping="Wrap" Foreground="#7A4B00" FontSize="11"/>
                                     </Border>
-                                    <Border x:Name="BrdSemValor" Style="{StaticResource AvisoAmarelo}" Visibility="Collapsed">
+                                    <Border x:Name="BrdSemValor" Style="{DynamicResource AvisoAmarelo}" Visibility="Collapsed">
                                         <TextBlock Text="Os campos em amarelo estão sem valor." TextWrapping="Wrap" Foreground="#7A4B00"/>
                                     </Border>
                                     <Button x:Name="BtnGravarDados" Content="Gravar dados" Margin="0" HorizontalAlignment="Right"/>
@@ -719,7 +719,7 @@
                         <!-- Descrição da bomba -->
                         <GroupBox x:Name="GrpBomba" Grid.Column="2" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="Descrição da bomba" Style="{StaticResource Secao}" Margin="0"/>
+                                <TextBlock Text="Descrição da bomba" Style="{DynamicResource Secao}" Margin="0"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -733,12 +733,12 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="1" Text="Atual:" Style="{StaticResource Rotulo}"/>
+                                <TextBlock Grid.Row="1" Text="Atual:" Style="{DynamicResource Rotulo}"/>
                                 <TextBox Grid.Row="2" x:Name="TxtBombaAtual" IsReadOnly="True" Background="#F7F9FB" TextWrapping="Wrap" MinHeight="48" Margin="0,0,0,8" VerticalContentAlignment="Top"/>
-                                <TextBlock Grid.Row="3" Text="Novo (editável):" Style="{StaticResource Rotulo}"/>
+                                <TextBlock Grid.Row="3" Text="Novo (editável):" Style="{DynamicResource Rotulo}"/>
                                 <TextBox Grid.Row="4" x:Name="TxtBombaNovo" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60"
                                          VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
-                                <TextBlock Grid.Row="5" Text="Especificação:" ToolTip="Grava no parâmetro Modelo" Style="{StaticResource Rotulo}" Margin="0,6,0,2"/>
+                                <TextBlock Grid.Row="5" Text="Especificação:" ToolTip="Grava no parâmetro Modelo" Style="{DynamicResource Rotulo}" Margin="0,6,0,2"/>
                                 <Grid Grid.Row="6">
                                     <TextBox x:Name="TxtBombaMarca" TextWrapping="Wrap" MinHeight="26" VerticalContentAlignment="Center"/>
                                     <TextBlock Text="Ex: REF.: EBARA 5BPS2-21" FontStyle="Italic" Foreground="#A9B2BE"
@@ -755,7 +755,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                 </Grid>
-                                <TextBlock Grid.Row="7" x:Name="TxtBombaDestino" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                <TextBlock Grid.Row="7" x:Name="TxtBombaDestino" Style="{DynamicResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
                                 <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                     <Button x:Name="BtnGravarBomba" Content="Gravar bomba" Margin="0"/>
                                 </StackPanel>
@@ -776,7 +776,7 @@
                         <!-- Quadro de comando -->
                         <GroupBox x:Name="GrpQuadro" Grid.Column="0" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock x:Name="TxtGrpQuadroTitulo" Text="Quadro de comando (QCB)" Style="{StaticResource Secao}" Margin="0"/>
+                                <TextBlock x:Name="TxtGrpQuadroTitulo" Text="Quadro de comando (QCB)" Style="{DynamicResource Secao}" Margin="0"/>
                             </GroupBox.Header>
                             <TabControl x:Name="TabsQuadros" Margin="0,2,0,0">
                                 <TabItem x:Name="TabQCB" Header="QCB (Bomba)" Padding="10,4">
@@ -813,7 +813,7 @@
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
-                                        <TextBlock Grid.Row="1" Text="Quadro:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Grid.Row="1" Text="Quadro:" Style="{DynamicResource Rotulo}"/>
                                         <Grid Grid.Row="2" Margin="0,0,0,2">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
@@ -823,14 +823,14 @@
                                             <Button Grid.Column="1" x:Name="BtnZoomQuadro" Content="🔍" Margin="6,0,0,0" Padding="8,3" MinWidth="32"
                                                     ToolTip="Centralizar vista do Revit no quadro selecionado"/>
                                         </Grid>
-                                        <TextBlock Grid.Row="3" x:Name="TxtDistanciaQuadro" Style="{StaticResource Dica}" Margin="0,0,0,2"/>
-                                        <TextBlock Grid.Row="4" x:Name="TxtSensoresStatus" Style="{StaticResource Dica}" Margin="0,0,0,6"/>
-                                        <TextBlock Grid.Row="5" Text="Atual:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Grid.Row="3" x:Name="TxtDistanciaQuadro" Style="{DynamicResource Dica}" Margin="0,0,0,2"/>
+                                        <TextBlock Grid.Row="4" x:Name="TxtSensoresStatus" Style="{DynamicResource Dica}" Margin="0,0,0,6"/>
+                                        <TextBlock Grid.Row="5" Text="Atual:" Style="{DynamicResource Rotulo}"/>
                                         <TextBox Grid.Row="6" x:Name="TxtQuadroAtual" IsReadOnly="True" Background="#F7F9FB" TextWrapping="Wrap" MinHeight="32" Margin="0,0,0,8" VerticalContentAlignment="Top"/>
-                                        <TextBlock Grid.Row="7" Text="Novo (editável):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Grid.Row="7" Text="Novo (editável):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox Grid.Row="8" x:Name="TxtQuadroNovo" TextWrapping="Wrap" MinHeight="48" VerticalContentAlignment="Top"
                                                  VerticalScrollBarVisibility="Auto"/>
-                                        <TextBlock Grid.Row="9" Text="Especificação:" ToolTip="Grava no parâmetro Modelo" Style="{StaticResource Rotulo}" Margin="0,6,0,2"/>
+                                        <TextBlock Grid.Row="9" Text="Especificação:" ToolTip="Grava no parâmetro Modelo" Style="{DynamicResource Rotulo}" Margin="0,6,0,2"/>
                                         <ComboBox Grid.Row="10" x:Name="CmbQuadroMarca" Margin="0,0,0,4">
                                             <ComboBoxItem Content="REF.: EBARA BMS"/>
                                             <ComboBoxItem Content="REF.: EBARA STS"/>
@@ -839,7 +839,7 @@
                                             <ComboBoxItem Content="Outro"/>
                                         </ComboBox>
                                         <TextBox Grid.Row="11" x:Name="TxtQuadroMarcaOutro" TextWrapping="Wrap" MinHeight="26" VerticalContentAlignment="Center" Visibility="Collapsed" Margin="0,0,0,4"/>
-                                        <TextBlock Grid.Row="12" x:Name="TxtQuadroDestino" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+                                        <TextBlock Grid.Row="12" x:Name="TxtQuadroDestino" Style="{DynamicResource Dica}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
                                         <StackPanel Grid.Row="13" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                             <Button x:Name="BtnRemoverSensores" Content="Remover sensores" Margin="0,0,6,0" Visibility="Collapsed"
                                                     ToolTip="Remove os sensores de nível lançados para esta bomba"/>
@@ -878,7 +878,7 @@
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
-                                        <TextBlock Grid.Row="1" Text="QPBB no projeto:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Grid.Row="1" Text="QPBB no projeto:" Style="{DynamicResource Rotulo}"/>
                                         <Grid Grid.Row="2" Margin="0,0,0,6">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
@@ -888,13 +888,13 @@
                                             <Button Grid.Column="1" x:Name="BtnZoomQpbb" Content="🔍" Margin="6,0,0,0" Padding="8,3" MinWidth="32"
                                                     ToolTip="Centralizar vista do Revit no QPBB selecionado"/>
                                         </Grid>
-                                        <TextBlock Grid.Row="3" Text="Atual:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Grid.Row="3" Text="Atual:" Style="{DynamicResource Rotulo}"/>
                                         <TextBox Grid.Row="4" x:Name="TxtQpbbAtual" IsReadOnly="True" Background="#F7F9FB" TextWrapping="Wrap"
                                                  MinHeight="36" Margin="0,0,0,8" VerticalContentAlignment="Top"/>
-                                        <TextBlock Grid.Row="5" Text="Novo (editável):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Grid.Row="5" Text="Novo (editável):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox Grid.Row="6" x:Name="TxtQpbbNovo" TextWrapping="Wrap" MinHeight="60" VerticalContentAlignment="Top"
                                                  VerticalScrollBarVisibility="Auto"/>
-                                        <TextBlock Grid.Row="7" Text="Modelo:" ToolTip="Grava no parâmetro Modelo" Style="{StaticResource Rotulo}" Margin="0,8,0,2"/>
+                                        <TextBlock Grid.Row="7" Text="Modelo:" ToolTip="Grava no parâmetro Modelo" Style="{DynamicResource Rotulo}" Margin="0,8,0,2"/>
                                         <TextBox Grid.Row="8" x:Name="TxtQpbbModelo" Text="QPBB - Quadro de Proteção CC" MinHeight="26" VerticalContentAlignment="Center"/>
                                         <StackPanel Grid.Row="9" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
                                             <Button x:Name="BtnGravarQpbb" Content="Gravar QPBB" Margin="0"/>
@@ -907,7 +907,7 @@
                         <!-- Inversor de Frequência Solar (WEG CFW500 / INVT GD100-PV) -->
                         <GroupBox x:Name="GrpInversor" Grid.Column="2" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="Inversor de Frequência Solar" Style="{StaticResource Secao}" Margin="0"/>
+                                <TextBlock Text="Inversor de Frequência Solar" Style="{DynamicResource Secao}" Margin="0"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -931,8 +931,8 @@
                                         <ColumnDefinition Width="8"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="Fabricante / Linha:" Style="{StaticResource Rotulo}"/>
-                                    <TextBlock Grid.Column="2" Text="Inversor no projeto:" Style="{StaticResource Rotulo}"/>
+                                    <TextBlock Grid.Column="0" Text="Fabricante / Linha:" Style="{DynamicResource Rotulo}"/>
+                                    <TextBlock Grid.Column="2" Text="Inversor no projeto:" Style="{DynamicResource Rotulo}"/>
                                 </Grid>
                                 <Grid Grid.Row="1" Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
@@ -967,18 +967,18 @@
                                     <TextBlock Grid.Column="0" Text="Modelo Deye (48 Vcc):" VerticalAlignment="Center"/>
                                     <ComboBox Grid.Column="1" x:Name="CmbInversorDeye"/>
                                 </Grid>
-                                <TextBlock Grid.Row="3" x:Name="TxtInversorCalc" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Grid.Row="3" x:Name="TxtInversorCalc" Style="{DynamicResource Dica}" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                                <TextBlock Grid.Row="4" Text="Atual:" Style="{StaticResource Rotulo}"/>
+                                <TextBlock Grid.Row="4" Text="Atual:" Style="{DynamicResource Rotulo}"/>
                                 <TextBox Grid.Row="5" x:Name="TxtInversorAtual" IsReadOnly="True" Background="#F7F9FB" TextWrapping="Wrap" MinHeight="30" Margin="0,0,0,6" VerticalContentAlignment="Center"/>
 
-                                <TextBlock Grid.Row="6" Text="Novo (editável):" Style="{StaticResource Rotulo}"/>
+                                <TextBlock Grid.Row="6" Text="Novo (editável):" Style="{DynamicResource Rotulo}"/>
                                 <TextBox Grid.Row="7" x:Name="TxtInversorNovo" TextWrapping="Wrap" MinHeight="44" VerticalContentAlignment="Top" Margin="0,0,0,6"/>
 
-                                <TextBlock Grid.Row="8" x:Name="LblInversorModelo" Text="Modelo (REF.):" Style="{StaticResource Rotulo}"/>
+                                <TextBlock Grid.Row="8" x:Name="LblInversorModelo" Text="Modelo (REF.):" Style="{DynamicResource Rotulo}"/>
                                 <TextBox Grid.Row="9" x:Name="TxtInversorModelo" MinHeight="26" Margin="0,0,0,4" VerticalContentAlignment="Center"/>
 
-                                <TextBlock Grid.Row="10" x:Name="TxtInversorDestino" Style="{StaticResource Dica}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                <TextBlock Grid.Row="10" x:Name="TxtInversorDestino" Style="{DynamicResource Dica}" TextWrapping="Wrap" Visibility="Collapsed"/>
                                 <StackPanel Grid.Row="11" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                     <Button x:Name="BtnCriarFichaInversor" Content="Ficha na prancha" Margin="0,0,6,0"
                                             ToolTip="Cria/atualiza uma Vista de Desenho com a ficha técnica mínima obrigatória do inversor para inserir na prancha"/>
@@ -1001,7 +1001,7 @@
                         <!-- Cabos dos Eletrodos (Poço) -->
                         <GroupBox x:Name="GrpEletrodos" Grid.Row="0" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="Cabos dos Eletrodos (Poço)" Style="{StaticResource Secao}" Margin="0"/>
+                                <TextBlock Text="Cabos dos Eletrodos (Poço)" Style="{DynamicResource Secao}" Margin="0"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -1031,10 +1031,10 @@
                                         <TextBlock Grid.Row="1" Text="Nível Dinâmico (m):" VerticalAlignment="Center" ToolTip="Profundidade do nível dinâmico (eletrodo inferior), em metros, a partir da boca do poço"/>
                                         <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtEletrodoPND" VerticalAlignment="Center"/>
                                     </Grid>
-                                    <Border x:Name="BrdEletrodoAviso" Style="{StaticResource AvisoAmarelo}" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Border x:Name="BrdEletrodoAviso" Style="{DynamicResource AvisoAmarelo}" Margin="0,8,0,0" Visibility="Collapsed">
                                         <TextBlock x:Name="TxtEletrodoAviso" TextWrapping="Wrap" Foreground="#7A4B00" FontSize="11"/>
                                     </Border>
-                                    <TextBlock x:Name="TxtEletrodoStatus" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="TxtEletrodoStatus" Style="{DynamicResource Dica}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                 </StackPanel>
 
                                 <!-- Prévia do cálculo -->
@@ -1069,14 +1069,14 @@
                         <!-- Cabo de Força (JSON) -->
                         <GroupBox Grid.Row="2" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="Cabo de Força (Eletrodutos — JSON Phase-Pump)" Style="{StaticResource Secao}" Margin="0"/>
+                                <TextBlock Text="Cabo de Força (Eletrodutos — JSON Phase-Pump)" Style="{DynamicResource Secao}" Margin="0"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" x:Name="TxtCaboJsonStatus" Style="{StaticResource Dica}"
+                                <TextBlock Grid.Column="0" x:Name="TxtCaboJsonStatus" Style="{DynamicResource Dica}"
                                            VerticalAlignment="Center" TextWrapping="Wrap"
                                            Text="Importe um JSON do Phase-Pump com cabo dimensionado"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
@@ -1100,7 +1100,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="BtnGravarTodos" Content="Gravar Todos (Dados + Bomba + Quadro)" Style="{StaticResource Principal}" MinWidth="160" ToolTip="Atalho: Ctrl+Enter"/>
+                <Button x:Name="BtnGravarTodos" Content="Gravar Todos (Dados + Bomba + Quadro)" Style="{DynamicResource Principal}" MinWidth="160" ToolTip="Atalho: Ctrl+Enter"/>
                 <Button x:Name="BtnCancelar" Content="Cancelar" Margin="0" ToolTip="Atalho: Esc"/>
             </StackPanel>
         </Grid>
@@ -1123,7 +1123,7 @@
                     </Border>
                     <TextBlock Grid.Row="1" x:Name="TxtResultadoMensagem" Margin="16,12,16,8" FontSize="13" TextWrapping="Wrap"/>
                     <DockPanel Grid.Row="2" x:Name="PnlResultadoProblemas" Margin="16,0,16,0" Visibility="Collapsed">
-                        <TextBlock DockPanel.Dock="Top" x:Name="TxtResultadoProblemas" Style="{StaticResource Secao}"
+                        <TextBlock DockPanel.Dock="Top" x:Name="TxtResultadoProblemas" Style="{DynamicResource Secao}"
                                    Foreground="#A93232" Text="Não foi possível (0):"/>
                         <ListView x:Name="LvProblemas" MinHeight="100">
                             <ListView.View>
@@ -1142,7 +1142,7 @@
                                 ToolTip="Seleciona no Revit os elementos marcados na tabela (ou todos, se nenhum estiver marcado)"/>
                         <Button x:Name="BtnResultadoTxt" Content="Salvar tabela em TXT…" Visibility="Collapsed"
                                 ToolTip="Escolha onde salvar a tabela de problemas"/>
-                        <Button x:Name="BtnResultadoOk" Content="OK" Style="{StaticResource Principal}" MinWidth="90" Margin="0"/>
+                        <Button x:Name="BtnResultadoOk" Content="OK" Style="{DynamicResource Principal}" MinWidth="90" Margin="0"/>
                     </StackPanel>
                 </Grid>
             </Border>

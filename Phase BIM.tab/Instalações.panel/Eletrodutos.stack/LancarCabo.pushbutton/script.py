@@ -470,6 +470,7 @@ def selecionar_eletrodutos_revit(usar_rede, prompt):
 class JanelaLancarCabo(forms.WPFWindow):
     def __init__(self, bitolas, tipos, estado=None):
         forms.WPFWindow.__init__(self, 'ui.xaml')
+        phase_ui.aplicar_tema_md3(self)
         self.bitolas = bitolas
         self.tipos = [t for t in tipos if t != u'Outro'] + [u'Outro']
         self.acao_pendente = None

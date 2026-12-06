@@ -6,7 +6,7 @@
 Unicode True
 
 ; 1. Informacoes Gerais e Versao
-!define VERSION "1.8.0"
+!define VERSION "1.9.0"
 Name "Phase BIM ${VERSION}"
 OutFile "..\dist\Instalador_Phase_BIM_v${VERSION}.exe"
 

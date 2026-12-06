@@ -641,7 +641,7 @@
         </Grid.RowDefinitions>
 
         <!-- ===================== BANNER ===================== -->
-        <Border Grid.Row="0" Style="{StaticResource Banner}">
+        <Border Grid.Row="0" Style="{DynamicResource Banner}">
             <StackPanel>
                 <TextBlock Text="Locação de conduíte" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
                 <TextBlock x:Name="TxtContexto" Text="Projeto ativo: —" Foreground="White" Opacity="0.9" Margin="0,2,0,0" TextWrapping="Wrap"/>
@@ -658,21 +658,21 @@
             </Grid.RowDefinitions>
 
             <!-- Altura da laje -->
-            <Border Grid.Row="0" Background="White" BorderBrush="#A93232" BorderThickness="2" CornerRadius="4"
-                    Padding="10,8" Margin="0,0,0,8">
+            <Border Grid.Row="0" Background="#F2F5EC" BorderBrush="#4A662C" BorderThickness="1.5" CornerRadius="12"
+                    Padding="12,9" Margin="0,0,0,8">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Altura da laje (m)" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="TxtAltura" Text="3,00" Width="70" VerticalAlignment="Center"
                              ToolTip="Eletrodutos acima desta altura são classificados como embutidos na laje."/>
-                    <TextBlock x:Name="TxtAlturaDica" Style="{StaticResource Dica}" Margin="10,0,0,0" VerticalAlignment="Center"
+                    <TextBlock x:Name="TxtAlturaDica" Style="{DynamicResource Dica}" Margin="10,0,0,0" VerticalAlignment="Center"
                                Text="Atualiza automaticamente a coluna Valor novo e o quantitativo."/>
                 </StackPanel>
             </Border>
 
             <!-- Lista de eletrodutos -->
             <!-- Barra que abre e fecha a lista; o resumo fica à vista com a lista fechada -->
-            <Border Grid.Row="1" x:Name="BrdEletrodutos" Background="#1F5FA8" BorderBrush="#1F5FA8" BorderThickness="1.5"
-                    CornerRadius="4" Padding="10,6" Margin="0,0,0,8" Cursor="Hand"
+            <Border Grid.Row="1" x:Name="BrdEletrodutos" Background="#4A662C" BorderBrush="#4A662C" BorderThickness="1"
+                    CornerRadius="10" Padding="12,7" Margin="0,0,0,8" Cursor="Hand"
                     ToolTip="Clique para abrir ou fechar a lista de eletrodutos">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -749,9 +749,9 @@
             </GroupBox>
 
             <!-- Quantitativo: acompanha as linhas marcadas -->
-            <GroupBox Grid.Row="3" Style="{StaticResource Faixa}" Header="Quantitativo das linhas marcadas (m)">
+            <GroupBox Grid.Row="3" Style="{DynamicResource Faixa}" Header="Quantitativo das linhas marcadas (m)">
                 <StackPanel>
-                    <TextBlock x:Name="TxtQuantVazio" Style="{StaticResource Dica}" Margin="0" Visibility="Collapsed"
+                    <TextBlock x:Name="TxtQuantVazio" Style="{DynamicResource Dica}" Margin="0" Visibility="Collapsed"
                                Text="Marque linhas na lista para ver o quantitativo."/>
                     <!-- Colunas criadas no script (montar_quantitativo) -->
                     <ListView x:Name="LvQuantitativo" MaxHeight="170"/>
@@ -767,11 +767,11 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <ProgressBar x:Name="PbProgresso" Minimum="0" Maximum="1" Value="0"/>
-            <TextBlock Grid.Column="2" x:Name="TxtStatus" Text="Pronto." Style="{StaticResource Dica}" VerticalAlignment="Center" Margin="0"/>
+            <TextBlock Grid.Column="2" x:Name="TxtStatus" Text="Pronto." Style="{DynamicResource Dica}" VerticalAlignment="Center" Margin="0"/>
         </Grid>
 
         <!-- ===================== RODAPÉ ===================== -->
-        <Border Grid.Row="3" Background="White" BorderBrush="#C9D2DE" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="10,8,10,10">
+        <Border Grid.Row="3" Background="#F2F5EC" BorderBrush="#C5C9BC" BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="10,8,10,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -785,9 +785,9 @@
                         ToolTip="Para depois do item em andamento e mantém o que já foi feito."/>
                 <Button x:Name="BtnCancelarDescartar" Content="Cancelar e descartar" Visibility="Collapsed"
                         ToolTip="Para depois do item em andamento e desfaz tudo o que foi feito nesta execução."/>
-                <Button x:Name="BtnLimparModelo" Content="Limpar Eletroduto" Style="{StaticResource LimparSutil}"
+                <Button x:Name="BtnLimparModelo" Content="Limpar Eletroduto" Style="{DynamicResource LimparSutil}"
                         ToolTip="Limpa (deixa vazio) o parâmetro Tipo de Instalação nos eletrodutos marcados no Revit."/>
-                <Button x:Name="BtnGravar" Content="Gravar no Revit" Style="{StaticResource Principal}" MinWidth="140"/>
+                <Button x:Name="BtnGravar" Content="Gravar no Revit" Style="{DynamicResource Principal}" MinWidth="140"/>
                 <Button x:Name="BtnFechar" Content="Fechar" Margin="0"/>
                 </StackPanel>
             </Grid>
@@ -812,7 +812,7 @@
                     </Border>
                     <TextBlock Grid.Row="1" x:Name="TxtResultadoMensagem" Margin="16,12,16,8" FontSize="13" TextWrapping="Wrap"/>
                     <DockPanel Grid.Row="2" x:Name="PnlResultadoProblemas" Margin="16,0,16,0" Visibility="Collapsed">
-                        <TextBlock DockPanel.Dock="Top" x:Name="TxtResultadoProblemas" Style="{StaticResource Secao}"
+                        <TextBlock DockPanel.Dock="Top" x:Name="TxtResultadoProblemas" Style="{DynamicResource Secao}"
                                    Foreground="#A93232" Text="Não foi possível (0):"/>
                         <ListView x:Name="LvProblemas" MinHeight="120">
                             <ListView.View>
@@ -829,7 +829,7 @@
                                 ToolTip="Seleciona no Revit os elementos marcados na tabela (ou todos, se nenhum estiver marcado)"/>
                         <Button x:Name="BtnResultadoTxt" Content="Salvar tabela em TXT…" Visibility="Collapsed"
                                 ToolTip="Escolha onde salvar a tabela de problemas"/>
-                        <Button x:Name="BtnResultadoOk" Content="OK" Style="{StaticResource Principal}" MinWidth="90" Margin="0"/>
+                        <Button x:Name="BtnResultadoOk" Content="OK" Style="{DynamicResource Principal}" MinWidth="90" Margin="0"/>
                     </StackPanel>
                 </Grid>
             </Border>

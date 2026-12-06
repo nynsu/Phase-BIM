@@ -283,7 +283,7 @@
         </Grid.RowDefinitions>
 
         <!-- BANNER -->
-        <Border Grid.Row="0" Style="{StaticResource Banner}">
+        <Border Grid.Row="0" Style="{DynamicResource Banner}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -317,7 +317,7 @@
             <!-- Topologia fixa -->
             <GroupBox Grid.Row="1">
                 <GroupBox.Header>
-                    <TextBlock Text="Topologia do Diagrama" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Topologia do Diagrama" Style="{DynamicResource Secao}"/>
                 </GroupBox.Header>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -326,14 +326,14 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="Modo de Geração:" Style="{StaticResource Rotulo}"/>
+                        <TextBlock Text="Modo de Geração:" Style="{DynamicResource Rotulo}"/>
                         <ComboBox x:Name="CmbTipoSistema">
                             <ComboBoxItem Content="Drive Solar (Bombeamento sem Baterias)" IsSelected="True"/>
                             <ComboBoxItem Content="Off-Grid / Híbrido (com Banco de Baterias)"/>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Nome da Vista de Desenho (cria ou atualiza em 1:1):" Style="{StaticResource Rotulo}"/>
+                        <TextBlock Text="Nome da Vista de Desenho (cria ou atualiza em 1:1):" Style="{DynamicResource Rotulo}"/>
                         <TextBox x:Name="TxtNomeVista" Text="Diagrama Multifilar FV"/>
                     </StackPanel>
                 </Grid>
@@ -347,7 +347,7 @@
                         <!-- 1. ARRANJO FOTOVOLTAICO -->
                         <GroupBox>
                             <GroupBox.Header>
-                                <TextBlock Text="1. Arranjo Fotovoltaico (Módulos PFV)" Style="{StaticResource Secao}"/>
+                                <TextBlock Text="1. Arranjo Fotovoltaico (Módulos PFV)" Style="{DynamicResource Secao}"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -368,23 +368,23 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Placas / String (S):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Placas / String (S):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtPlacas" Text="7"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Strings Paralelo (P):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Strings Paralelo (P):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtStrings" Text="1"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Potência Módulo (Wp):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Potência Módulo (Wp):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtPotWp" Text="620"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="6">
-                                        <TextBlock Text="Cabo Solar CC (mm²):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Cabo Solar CC (mm²):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtCaboCC" Text="4"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="8">
-                                        <TextBlock Text="Cabo Terra PE (mm²):" Style="{StaticResource Rotulo}" ToolTip="Cabo de equipotencialização das estruturas dos módulos"/>
+                                        <TextBlock Text="Cabo Terra PE (mm²):" Style="{DynamicResource Rotulo}" ToolTip="Cabo de equipotencialização das estruturas dos módulos"/>
                                         <TextBox x:Name="TxtCaboPe" Text="6"/>
                                     </StackPanel>
                                 </Grid>
@@ -398,20 +398,20 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Vmp Unitário (V):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Vmp Unitário (V):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtVmpUnit" Text="40,74"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Voc Unitário (V):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Voc Unitário (V):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtVocUnit" Text="49,08"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Isc Unitário (A):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Isc Unitário (A):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtIscUnit" Text="16,08"/>
                                     </StackPanel>
                                 </Grid>
 
-                                <TextBlock Grid.Row="2" x:Name="TxtResumoArranjo" Style="{StaticResource Dica}" Margin="0,8,0,0"
+                                <TextBlock Grid.Row="2" x:Name="TxtResumoArranjo" Style="{DynamicResource Dica}" Margin="0,8,0,0"
                                            Text="Prévia: 7S1P | VMP = 285,18 Vcc | VOC = 343,56 Vcc | ISC = 16,08 A | Potência = 4,34 kWp"/>
                             </Grid>
                         </GroupBox>
@@ -419,7 +419,7 @@
                         <!-- 2. STRING BOX CC (DISJUNTOR + DPS) -->
                         <GroupBox Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="2. String Box CC — Proteções" Style="{StaticResource Secao}"/>
+                                <TextBlock Text="2. String Box CC — Proteções" Style="{DynamicResource Secao}"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -436,27 +436,27 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Disj. UE (Vcc):" Style="{StaticResource Rotulo}"/>
+                                    <TextBlock Text="Disj. UE (Vcc):" Style="{DynamicResource Rotulo}"/>
                                     <TextBox x:Name="TxtDisjUe" Text="600"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Disj. IN (A):" Style="{StaticResource Rotulo}"/>
+                                    <TextBlock Text="Disj. IN (A):" Style="{DynamicResource Rotulo}"/>
                                     <TextBox x:Name="TxtDisjIn" Text="25"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
-                                    <TextBlock Text="Disj. ICU (kA):" Style="{StaticResource Rotulo}"/>
+                                    <TextBlock Text="Disj. ICU (kA):" Style="{DynamicResource Rotulo}"/>
                                     <TextBox x:Name="TxtDisjIcu" Text="6"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="6">
-                                    <TextBlock Text="DPS UCPV (Vcc):" Style="{StaticResource Rotulo}"/>
+                                    <TextBlock Text="DPS UCPV (Vcc):" Style="{DynamicResource Rotulo}"/>
                                     <TextBox x:Name="TxtDpsUcpv" Text="600"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="8">
-                                    <TextBlock Text="DPS IN (kA):" Style="{StaticResource Rotulo}"/>
+                                    <TextBlock Text="DPS IN (kA):" Style="{DynamicResource Rotulo}"/>
                                     <TextBox x:Name="TxtDpsIn" Text="20"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="10">
-                                    <TextBlock Text="DPS IMAX (kA):" Style="{StaticResource Rotulo}"/>
+                                    <TextBlock Text="DPS IMAX (kA):" Style="{DynamicResource Rotulo}"/>
                                     <TextBox x:Name="TxtDpsImax" Text="40"/>
                                 </StackPanel>
                             </Grid>
@@ -470,7 +470,7 @@
                         <!-- 3A. INVERSOR & BOMBA (MODO DRIVE SOLAR) -->
                         <GroupBox x:Name="GrpDriveSolar" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="3. Inversor Solar &amp; Saída para Bomba (Drive Solar)" Style="{StaticResource Secao}"/>
+                                <TextBlock Text="3. Inversor Solar &amp; Saída para Bomba (Drive Solar)" Style="{DynamicResource Secao}"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -488,19 +488,19 @@
                                         <ColumnDefinition Width="125"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Fabricante:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Fabricante:" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtInvFab" Text="WEG"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Modelo (c/ ou equivalente):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Modelo (c/ ou equivalente):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtInvMod" Text="CFW500B10P0B2DB20H03SDG2"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Tensão (V):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Tensão (V):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtInvTensao" Text="220"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="6">
-                                        <TextBlock Text="Saída:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Saída:" Style="{DynamicResource Rotulo}"/>
                                         <ComboBox x:Name="CmbInvFases">
                                             <ComboBoxItem Content="Trifásico (3Ø)" IsSelected="True"/>
                                             <ComboBoxItem Content="Monofásico (1Ø)"/>
@@ -521,23 +521,23 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Cabo Bomba:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Cabo Bomba:" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtCaboBomba" Text="3×4 mm² + PE"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Modelo Bomba (opc.):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Modelo Bomba (opc.):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBombaMod" Text=""/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Pot. (CV):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Pot. (CV):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBombaCv" Text=""/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="6">
-                                        <TextBlock Text="Vazão (m³/h):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Vazão (m³/h):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBombaQ" Text=""/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="8">
-                                        <TextBlock Text="AMT (mca):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="AMT (mca):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBombaAmt" Text=""/>
                                     </StackPanel>
                                 </Grid>
@@ -547,7 +547,7 @@
                         <!-- 3B. INVERSOR HIBRIDO + BATERIAS + PROTECAO (MODO OFF-GRID / HIBRIDO) -->
                         <GroupBox x:Name="GrpOffGridHibrido" Visibility="Collapsed" Margin="0">
                             <GroupBox.Header>
-                                <TextBlock Text="3. Inversor Híbrido, Banco de Baterias e Quadro de Proteção (CC)" Style="{StaticResource Secao}"/>
+                                <TextBlock Text="3. Inversor Híbrido, Banco de Baterias e Quadro de Proteção (CC)" Style="{DynamicResource Secao}"/>
                             </GroupBox.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -565,11 +565,11 @@
                                         <ColumnDefinition Width="105"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Modelo Inversor Híbrido (c/ ou equivalente):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Modelo Inversor Híbrido (c/ ou equivalente):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtHibModelo" Text="Deye SUN-5K-SG06LP1-EU-BM2"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Inversor (kW):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Inversor (kW):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtHibPotKw" Text="5"/>
                                     </StackPanel>
                                 </Grid>
@@ -584,7 +584,7 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Rede CA (QGBT):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Rede CA (QGBT):" Style="{DynamicResource Rotulo}"/>
                                         <ComboBox x:Name="CmbHibRedeCA" SelectedIndex="0">
                                             <ComboBoxItem Content="Monofásico (F + N - 220V)"/>
                                             <ComboBoxItem Content="Monofásico (F + N - 127V)"/>
@@ -594,11 +594,11 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Disj. CA (A):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Disj. CA (A):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtHibDisjCA" Text="32"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Cabos CA:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Cabos CA:" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtHibCaboCA" Text="2×6 mm² + PE"/>
                                     </StackPanel>
                                 </Grid>
@@ -615,19 +615,19 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Qtd. Bat.:" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Qtd. Bat.:" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBatQtd" Text="2"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Tensão (Vcc):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Tensão (Vcc):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBatTensao" Text="48"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Cap. Unit. (Ah):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Cap. Unit. (Ah):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBatAh" Text="100"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="6">
-                                        <TextBlock Text="Modelo Bateria (c/ ou equivalente):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Modelo Bateria (c/ ou equivalente):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBatModelo" Text="UNIPOWER UPLFP48-100 EN"/>
                                     </StackPanel>
                                 </Grid>
@@ -640,11 +640,11 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Cabo Bateria CC (mm²):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Cabo Bateria CC (mm²):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBatCaboMm2" Text="35"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Disjuntor MCCB Bat. (A):" Style="{StaticResource Rotulo}"/>
+                                        <TextBlock Text="Disjuntor MCCB Bat. (A):" Style="{DynamicResource Rotulo}"/>
                                         <TextBox x:Name="TxtBatMccbA" Text="150"/>
                                     </StackPanel>
                                 </Grid>
@@ -665,7 +665,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button x:Name="BtnLimparCampos" Content="Limpar" Margin="0,0,6,0" ToolTip="Restaura os valores padrão e limpa o JSON da sessão"/>
                 <Button x:Name="BtnAbrirVista" Content="Ir para vista" Margin="0,0,8,0" ToolTip="Abre a vista de desenho informada caso já exista no projeto"/>
-                <Button x:Name="BtnGerar" Content="Gerar Diagrama 1:1" Style="{StaticResource Principal}" MinWidth="160" Margin="0,0,8,0"/>
+                <Button x:Name="BtnGerar" Content="Gerar Diagrama 1:1" Style="{DynamicResource Principal}" MinWidth="160" Margin="0,0,8,0"/>
                 <Button x:Name="BtnCancelar" Content="Cancelar" Margin="0"/>
             </StackPanel>
         </Grid>

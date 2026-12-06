@@ -550,6 +550,7 @@ class Janela(forms.WPFWindow):
 
     def __init__(self, itens, selecionados=None):
         forms.WPFWindow.__init__(self, XAML_FILE)
+        phase_ui.aplicar_tema_md3(self)
         self._carregando = True
         self.itens = sorted(itens, key=lambda i: (natural_key(i.Tipo), i.diam_mm or 0, i.Chave))
         selecionados = set(selecionados or [])

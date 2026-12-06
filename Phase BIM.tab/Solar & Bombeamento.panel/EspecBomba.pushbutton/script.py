@@ -3087,6 +3087,7 @@ class Janela(forms.WPFWindow):
     def __init__(self, bombas, inicial, json_dados=None, usar_rede=True, resultado_inicial=None,
                  selecionar_quadro_id=None, selecionar_qpbb_id=None):
         forms.WPFWindow.__init__(self, XAML_FILE)
+        phase_ui.aplicar_tema_md3(self)
         self.rotulos = [b[0] for b in bombas]
         self.bombas = [b[1] for b in bombas]
         self.indice = inicial

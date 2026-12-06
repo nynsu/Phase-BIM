@@ -876,6 +876,7 @@ class JanelaDiagramaFV(forms.WPFWindow):
 
     def __init__(self):
         forms.WPFWindow.__init__(self, XAML_FILE)
+        phase_ui.aplicar_tema_md3(self)
         self.vista_gerada = None
         self.abrir_ao_fechar = False
 

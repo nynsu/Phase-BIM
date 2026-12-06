@@ -75,7 +75,7 @@
             <!-- PAINEL ESQUERDO: CATEGORIA + BUSCA + LISTA DE FAMÍLIAS/TIPOS -->
             <GroupBox Grid.Column="0">
                 <GroupBox.Header>
-                    <TextBlock Text="Famílias Lançadas no Projeto" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Famílias Lançadas no Projeto" Style="{DynamicResource Secao}"/>
                 </GroupBox.Header>
                 <Grid>
                     <Grid.RowDefinitions>
@@ -97,16 +97,16 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Tabela (Schedule):" Style="{StaticResource Rotulo}" Margin="0" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="0" Text="Tabela (Schedule):" Style="{DynamicResource Rotulo}" Margin="0" VerticalAlignment="Center"/>
                         <CheckBox Grid.Column="1" x:Name="ChkSoTabelasEmPrancha" Content="Só em prancha" VerticalAlignment="Center"
                                   ToolTip="Lista apenas as tabelas que já estão inseridas em alguma prancha"/>
                     </Grid>
                     <ComboBox Grid.Row="1" x:Name="CmbTabela" Height="28" VerticalContentAlignment="Center" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="2" Text="Categoria:" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Grid.Row="2" Text="Categoria:" Style="{DynamicResource Rotulo}"/>
                     <ComboBox Grid.Row="3" x:Name="CmbCategoria" Height="28" VerticalContentAlignment="Center" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="4" Text="Pesquisar família ou tipo:" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Grid.Row="4" Text="Pesquisar família ou tipo:" Style="{DynamicResource Rotulo}"/>
                     <Grid Grid.Row="5" Margin="0,0,0,6">
                         <TextBox x:Name="TxtBuscaFamilia" Height="28" VerticalContentAlignment="Center" Padding="6,0,26,0"/>
                         <TextBlock Text="Ex: Bomba, Quadro, Sensor..." FontStyle="Italic" Foreground="#A9B2BE"
@@ -126,7 +126,7 @@
                                 Margin="0,0,2,0" BorderThickness="0" Background="Transparent" Foreground="#7A8699" ToolTip="Limpar busca"/>
                     </Grid>
 
-                    <TextBlock Grid.Row="6" x:Name="TxtContagemTipos" Style="{StaticResource Dica}" Margin="0,0,0,4"/>
+                    <TextBlock Grid.Row="6" x:Name="TxtContagemTipos" Style="{DynamicResource Dica}" Margin="0,0,0,4"/>
 
                     <ListBox Grid.Row="7" x:Name="LbTipos" SelectionMode="Extended" BorderBrush="#D6DEE8" BorderThickness="1"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
@@ -140,7 +140,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <TextBlock Grid.Row="8" Text="Alvo dos parâmetros de instância:" Style="{StaticResource Rotulo}" Margin="0,8,0,2"/>
+                    <TextBlock Grid.Row="8" Text="Alvo dos parâmetros de instância:" Style="{DynamicResource Rotulo}" Margin="0,8,0,2"/>
                     <ComboBox Grid.Row="9" x:Name="CmbInstancia" Height="28" VerticalContentAlignment="Center" Margin="0,0,0,8"/>
 
                     <StackPanel Grid.Row="10" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -155,7 +155,7 @@
             <!-- PAINEL DIREITO: PARÂMETROS E EDIÇÃO -->
             <GroupBox Grid.Column="2">
                 <GroupBox.Header>
-                    <TextBlock x:Name="TxtHeaderParams" Text="Parâmetros" Style="{StaticResource Secao}"/>
+                    <TextBlock x:Name="TxtHeaderParams" Text="Parâmetros" Style="{DynamicResource Secao}"/>
                 </GroupBox.Header>
                 <Grid>
                     <Grid.RowDefinitions>
@@ -200,7 +200,7 @@
                     </Grid>
 
                     <!-- Dica / contagem -->
-                    <TextBlock Grid.Row="1" x:Name="TxtContagemParams" Style="{StaticResource Dica}" Margin="0,0,0,6"
+                    <TextBlock Grid.Row="1" x:Name="TxtContagemParams" Style="{DynamicResource Dica}" Margin="0,0,0,6"
                                Text="Selecione uma família/tipo à esquerda para visualizar e editar os parâmetros."/>
 
                     <!-- Tabela editável -->
@@ -252,7 +252,7 @@
                                     ToolTip="Exporta os parâmetros exibidos para um arquivo CSV (Excel)"/>
                             <Button x:Name="BtnDescartar" Content="Descartar alterações" IsEnabled="False"/>
                         </StackPanel>
-                        <Button Grid.Column="2" x:Name="BtnGravar" Content="Gravar Alterações" Style="{StaticResource Principal}" IsEnabled="False"/>
+                        <Button Grid.Column="2" x:Name="BtnGravar" Content="Gravar Alterações" Style="{DynamicResource Principal}" IsEnabled="False"/>
                     </Grid>
                 </Grid>
             </GroupBox>
@@ -264,7 +264,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" x:Name="TxtStatusRodape" Style="{StaticResource Dica}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <TextBlock Grid.Column="0" x:Name="TxtStatusRodape" Style="{DynamicResource Dica}" VerticalAlignment="Center" TextWrapping="Wrap"/>
             <Button Grid.Column="1" x:Name="BtnFechar" Content="Fechar" Margin="0"/>
         </Grid>
     </Grid>

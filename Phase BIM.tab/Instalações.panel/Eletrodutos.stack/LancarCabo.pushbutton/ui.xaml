@@ -78,7 +78,7 @@
             <!-- CONFIGURAÇÃO DO CABO -->
             <GroupBox Grid.Row="0">
                 <GroupBox.Header>
-                    <TextBlock Text="Configuração do Cabo" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Configuração do Cabo" Style="{DynamicResource Secao}"/>
                 </GroupBox.Header>
                 <Grid>
                     <Grid.RowDefinitions>
@@ -96,9 +96,9 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Linha 0: Rótulos -->
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Tipo de Condutor:" Style="{StaticResource Rotulo}"/>
-                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Bitola (mm²):" Style="{StaticResource Rotulo}"/>
-                    <TextBlock Grid.Row="0" Grid.Column="4" Text="Qtd. de Vias:" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Tipo de Condutor:" Style="{DynamicResource Rotulo}"/>
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Bitola (mm²):" Style="{DynamicResource Rotulo}"/>
+                    <TextBlock Grid.Row="0" Grid.Column="4" Text="Qtd. de Vias:" Style="{DynamicResource Rotulo}"/>
 
                     <!-- Linha 1: Controles -->
                     <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Top">
@@ -108,25 +108,25 @@
                     <ComboBox Grid.Row="1" Grid.Column="2" x:Name="CmbBitola" Height="28" VerticalAlignment="Top" VerticalContentAlignment="Center"/>
                     <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Top">
                         <TextBox x:Name="TxtVias" Width="44" Height="28" Text="3" TextAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,6,0"/>
-                        <Button x:Name="BtnVia1" Content="1" Style="{StaticResource Chip}"/>
-                        <Button x:Name="BtnVia2" Content="2" Style="{StaticResource Chip}"/>
-                        <Button x:Name="BtnVia3" Content="3" Style="{StaticResource Chip}"/>
-                        <Button x:Name="BtnVia4" Content="4" Style="{StaticResource Chip}"/>
-                        <Button x:Name="BtnVia5" Content="5" Style="{StaticResource Chip}" Margin="0"/>
+                        <Button x:Name="BtnVia1" Content="1" Style="{DynamicResource Chip}"/>
+                        <Button x:Name="BtnVia2" Content="2" Style="{DynamicResource Chip}"/>
+                        <Button x:Name="BtnVia3" Content="3" Style="{DynamicResource Chip}"/>
+                        <Button x:Name="BtnVia4" Content="4" Style="{DynamicResource Chip}"/>
+                        <Button x:Name="BtnVia5" Content="5" Style="{DynamicResource Chip}" Margin="0"/>
                     </StackPanel>
 
                     <!-- Linha 2: Opções de rede e modo -->
                     <StackPanel Grid.Row="2" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center">
                         <CheckBox x:Name="ChkRedeConectada" Content="Incluir sequência de eletrodutos conectados (curvas/conexões)"
                                   IsChecked="True" VerticalAlignment="Center" Margin="0,0,18,0"/>
-                        <TextBlock x:Name="TxtResumoCabo" Style="{StaticResource Dica}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1F5FA8"/>
+                        <TextBlock x:Name="TxtResumoCabo" Style="{DynamicResource Dica}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1F5FA8"/>
                     </StackPanel>
 
                     <!-- Linha 3: Botões de Seleção -->
                     <StackPanel Grid.Row="3" Grid.ColumnSpan="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
                         <Button x:Name="BtnInspecionar" Content="Selecionar e Inspecionar" Margin="0,0,8,0"
                                 ToolTip="Seleciona eletrodutos (e rede conectada) apenas para visualizar e/ou limpar os cabos já lançados"/>
-                        <Button x:Name="BtnLancar" Content="Selecionar Eletrodutos e Lançar" Style="{StaticResource Principal}" Margin="0"
+                        <Button x:Name="BtnLancar" Content="Selecionar Eletrodutos e Lançar" Style="{DynamicResource Principal}" Margin="0"
                                 ToolTip="Seleciona eletrodutos no Revit, verifica cabos existentes e lança o cabo configurado"/>
                     </StackPanel>
                 </Grid>
@@ -135,7 +135,7 @@
             <!-- INSPEÇÃO / CABOS ENCONTRADOS NA SEQUÊNCIA -->
             <GroupBox Grid.Row="1" Margin="0">
                 <GroupBox.Header>
-                    <TextBlock Text="Cabos Existentes nos Eletrodutos Selecionados" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Cabos Existentes nos Eletrodutos Selecionados" Style="{DynamicResource Secao}"/>
                 </GroupBox.Header>
                 <Grid>
                     <Grid.RowDefinitions>
@@ -144,7 +144,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" x:Name="TxtInspecaoResumo" Style="{StaticResource Dica}" TextWrapping="Wrap" Margin="0,0,0,8"
+                    <TextBlock Grid.Row="0" x:Name="TxtInspecaoResumo" Style="{DynamicResource Dica}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="Nenhum eletroduto inspecionado ainda. Clique em 'Selecionar e Inspecionar' ou 'Selecionar Eletrodutos e Lançar'."/>
 
                     <ListView Grid.Row="1" x:Name="LvCabosExistentes" BorderBrush="#D6DEE8" BorderThickness="1">
@@ -165,12 +165,12 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <Button x:Name="BtnLimparSelecionado" Content="Limpar item selecionado" Style="{StaticResource Perigo}" IsEnabled="False" Margin="0,0,6,0"
+                            <Button x:Name="BtnLimparSelecionado" Content="Limpar item selecionado" Style="{DynamicResource Perigo}" IsEnabled="False" Margin="0,0,6,0"
                                     ToolTip="Zera o parâmetro da bitola selecionada na tabela acima nos eletrodutos inspecionados"/>
-                            <Button x:Name="BtnLimparTodos" Content="Limpar todos os cabos" Style="{StaticResource Perigo}" IsEnabled="False"
+                            <Button x:Name="BtnLimparTodos" Content="Limpar todos os cabos" Style="{DynamicResource Perigo}" IsEnabled="False"
                                     ToolTip="Zera todas as bitolas e limpa 'Tipo de Condutor' nos eletrodutos inspecionados"/>
                         </StackPanel>
-                        <Button Grid.Column="2" x:Name="BtnLancarNosInspecionados" Content="Lançar nos inspecionados" Style="{StaticResource Principal}" IsEnabled="False"
+                        <Button Grid.Column="2" x:Name="BtnLancarNosInspecionados" Content="Lançar nos inspecionados" Style="{DynamicResource Principal}" IsEnabled="False"
                                 ToolTip="Lança o cabo configurado acima diretamente nos eletrodutos já inspecionados"/>
                     </Grid>
                 </Grid>
@@ -183,7 +183,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" x:Name="TxtStatusRodape" Style="{StaticResource Dica}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <TextBlock Grid.Column="0" x:Name="TxtStatusRodape" Style="{DynamicResource Dica}" VerticalAlignment="Center" TextWrapping="Wrap"/>
             <Button Grid.Column="1" x:Name="BtnFechar" Content="Fechar" Margin="0"/>
         </Grid>
     </Grid>

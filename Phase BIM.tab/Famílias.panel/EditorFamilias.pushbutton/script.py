@@ -453,6 +453,7 @@ def montar_linhas_parametros(item_tipo, inst_alvo=None, on_change=None):
 class JanelaEditorFamilias(forms.WPFWindow):
     def __init__(self, itens, tabelas):
         forms.WPFWindow.__init__(self, 'ui.xaml')
+        phase_ui.aplicar_tema_md3(self)
         self.todos_itens = itens
         self.todas_tabelas = tabelas
         self.tabelas = list(tabelas)
