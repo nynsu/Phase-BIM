@@ -1,0 +1,673 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title=""
+        Width="880" Height="640" MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResizeWithGrip"
+        FontFamily="Segoe UI" FontSize="12" Foreground="#1E2A38"
+        Background="#F4F6F9">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Background" Value="#F4F6F8"/>
+            <Setter Property="BorderBrush" Value="#B9C1CC"/>
+            <Setter Property="Foreground" Value="#222933"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E3E8EE"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F5FA8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#D5DCE5"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Principal" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="14,5"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Background" Value="#1F5FA8"/>
+            <Setter Property="BorderBrush" Value="#1F5FA8"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#184C87"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#184C87"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#123A68"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TabItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Background="#E9ECF0" BorderBrush="#C9D2DE" BorderThickness="1,1,1,0"
+                                CornerRadius="4,4,0,0" Padding="14,6" Margin="0,0,3,0">
+                            <ContentPresenter x:Name="Hd" ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="#1E2A38"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="#DDE2E8"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1F5FA8"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F5FA8"/>
+                                <Setter TargetName="Hd" Property="TextElement.Foreground" Value="White"/>
+                                <Setter TargetName="Hd" Property="TextElement.FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TabControl">
+            <Setter Property="BorderBrush" Value="#1F5FA8"/>
+            <Setter Property="BorderThickness" Value="0,2,0,0"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="Padding" Value="3,2"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#ABB4C0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F5FA8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" Padding="6,3">
+                            <ContentPresenter x:Name="Ct" TextElement.Foreground="#1E2A38"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E9ECF0"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1F5FA8"/>
+                                <Setter TargetName="Ct" Property="TextElement.Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="Foreground" Value="#1E2A38"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd" Background="White" BorderBrush="#ABB4C0" BorderThickness="1" CornerRadius="2">
+                                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                  Data="M0,0 L4,4 L8,0 Z" Fill="#5A6778"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F5FA8"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F5FA8"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="Ct" IsHitTestVisible="False" Margin="6,3,24,3"
+                                              VerticalAlignment="Center" HorizontalAlignment="Left"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                            <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" Margin="1,1,22,1"
+                                     Background="Transparent" BorderThickness="0" MinHeight="0"
+                                     IsReadOnly="{TemplateBinding IsReadOnly}"/>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Slide">
+                                <Border Background="White" BorderBrush="#ABB4C0" BorderThickness="1"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer>
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEditable" Value="True">
+                                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Ct" Property="Visibility" Value="Hidden"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,2,10,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="Box" Width="15" Height="15" Background="White" BorderBrush="#8C96A3"
+                                    BorderThickness="1" CornerRadius="2" VerticalAlignment="Center">
+                                <Grid>
+                                    <Path x:Name="Mark" Data="M2.5,7 L5.5,10 L11,3.5" Stroke="White" StrokeThickness="2" Visibility="Collapsed"/>
+                                </Grid>
+                            </Border>
+                            <ContentPresenter x:Name="Ct" Margin="6,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#1F5FA8"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#1F5FA8"/>
+                                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#1F5FA8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="BorderBrush" Value="#C9D2DE"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+        <Style x:Key="Banner" TargetType="Border">
+            <Setter Property="Background" Value="#184C87"/>
+            <Setter Property="Padding" Value="14,10"/>
+        </Style>
+        <Style x:Key="Secao" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#1E2A38"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="Rotulo" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#3B4453"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
+        <Style x:Key="Dica" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#5A6778"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,2,0,4"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- BANNER -->
+        <Border Grid.Row="0" Style="{StaticResource Banner}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Diagrama Multifilar Fotovoltaico (1:1)" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtContexto" Text="Drive Solar (Bombeamento) ou Off-Grid / Híbrido com Banco de Baterias — Vista de Desenho 1:1"
+                               Foreground="White" Opacity="0.9" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button Grid.Column="1" x:Name="BtnImportarJson" Content="Importar JSON (Phase-Solar)…"
+                        VerticalAlignment="Center" Margin="0"/>
+            </Grid>
+        </Border>
+
+        <!-- CORPO: TOPO FIXO + 2 ABAS -->
+        <Grid Grid.Row="1" Margin="12,10,12,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Status JSON -->
+            <Border Grid.Row="0" x:Name="BrdJsonStatus" Background="#EDF4FC" BorderBrush="#BFD6F2" BorderThickness="1"
+                    CornerRadius="4" Padding="10,6" Margin="0,0,0,8">
+                <TextBlock x:Name="TxtJsonStatus" Text="Escolha a topologia ou importe o arquivo memorial-solar-revit-*.json exportado pelo Phase-Solar."
+                           Foreground="#1E4E8C" FontSize="11.5" TextWrapping="Wrap"/>
+            </Border>
+
+            <!-- Topologia fixa -->
+            <GroupBox Grid.Row="1">
+                <GroupBox.Header>
+                    <TextBlock Text="Topologia do Diagrama" Style="{StaticResource Secao}"/>
+                </GroupBox.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="320"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Modo de Geração:" Style="{StaticResource Rotulo}"/>
+                        <ComboBox x:Name="CmbTipoSistema">
+                            <ComboBoxItem Content="Drive Solar (Bombeamento sem Baterias)" IsSelected="True"/>
+                            <ComboBoxItem Content="Off-Grid / Híbrido (com Banco de Baterias)"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Nome da Vista de Desenho (cria ou atualiza em 1:1):" Style="{StaticResource Rotulo}"/>
+                        <TextBox x:Name="TxtNomeVista" Text="Diagrama Multifilar FV"/>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <!-- ABAS -->
+            <TabControl Grid.Row="2">
+                <!-- ABA 1: ARRANJO FV + STRING BOX CC -->
+                <TabItem Header="Arranjo FV e String Box CC" Padding="12,5">
+                    <StackPanel>
+                        <!-- 1. ARRANJO FOTOVOLTAICO -->
+                        <GroupBox>
+                            <GroupBox.Header>
+                                <TextBlock Text="1. Arranjo Fotovoltaico (Módulos PFV)" Style="{StaticResource Secao}"/>
+                            </GroupBox.Header>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Placas / String (S):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtPlacas" Text="7"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Strings Paralelo (P):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtStrings" Text="1"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Potência Módulo (Wp):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtPotWp" Text="620"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="Cabo Solar CC (mm²):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtCaboCC" Text="4"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="8">
+                                        <TextBlock Text="Cabo Terra PE (mm²):" Style="{StaticResource Rotulo}" ToolTip="Cabo de equipotencialização das estruturas dos módulos"/>
+                                        <TextBox x:Name="TxtCaboPe" Text="6"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Grid.Row="1" Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Vmp Unitário (V):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtVmpUnit" Text="40,74"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Voc Unitário (V):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtVocUnit" Text="49,08"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Isc Unitário (A):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtIscUnit" Text="16,08"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Grid.Row="2" x:Name="TxtResumoArranjo" Style="{StaticResource Dica}" Margin="0,8,0,0"
+                                           Text="Prévia: 7S1P | VMP = 285,18 Vcc | VOC = 343,56 Vcc | ISC = 16,08 A | Potência = 4,34 kWp"/>
+                            </Grid>
+                        </GroupBox>
+
+                        <!-- 2. STRING BOX CC (DISJUNTOR + DPS) -->
+                        <GroupBox Margin="0">
+                            <GroupBox.Header>
+                                <TextBlock Text="2. String Box CC — Proteções" Style="{StaticResource Secao}"/>
+                            </GroupBox.Header>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Disj. UE (Vcc):" Style="{StaticResource Rotulo}"/>
+                                    <TextBox x:Name="TxtDisjUe" Text="600"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Disj. IN (A):" Style="{StaticResource Rotulo}"/>
+                                    <TextBox x:Name="TxtDisjIn" Text="25"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Disj. ICU (kA):" Style="{StaticResource Rotulo}"/>
+                                    <TextBox x:Name="TxtDisjIcu" Text="6"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Text="DPS UCPV (Vcc):" Style="{StaticResource Rotulo}"/>
+                                    <TextBox x:Name="TxtDpsUcpv" Text="600"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="8">
+                                    <TextBlock Text="DPS IN (kA):" Style="{StaticResource Rotulo}"/>
+                                    <TextBox x:Name="TxtDpsIn" Text="20"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="10">
+                                    <TextBlock Text="DPS IMAX (kA):" Style="{StaticResource Rotulo}"/>
+                                    <TextBox x:Name="TxtDpsImax" Text="40"/>
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                </TabItem>
+
+                <!-- ABA 2: INVERSOR E SAÍDA / BATERIAS -->
+                <TabItem Header="Inversor e Saída / Baterias" Padding="12,5">
+                    <StackPanel>
+                        <!-- 3A. INVERSOR & BOMBA (MODO DRIVE SOLAR) -->
+                        <GroupBox x:Name="GrpDriveSolar" Margin="0">
+                            <GroupBox.Header>
+                                <TextBlock Text="3. Inversor Solar &amp; Saída para Bomba (Drive Solar)" Style="{StaticResource Secao}"/>
+                            </GroupBox.Header>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="125"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Fabricante:" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtInvFab" Text="WEG"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Modelo (c/ ou equivalente):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtInvMod" Text="CFW500B10P0B2DB20H03SDG2"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Tensão (V):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtInvTensao" Text="220"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="Saída:" Style="{StaticResource Rotulo}"/>
+                                        <ComboBox x:Name="CmbInvFases">
+                                            <ComboBoxItem Content="Trifásico (3Ø)" IsSelected="True"/>
+                                            <ComboBoxItem Content="Monofásico (1Ø)"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Grid.Row="1" Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="140"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="95"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Cabo Bomba:" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtCaboBomba" Text="3×4 mm² + PE"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Modelo Bomba (opc.):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBombaMod" Text=""/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Pot. (CV):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBombaCv" Text=""/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="Vazão (m³/h):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBombaQ" Text=""/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="8">
+                                        <TextBlock Text="AMT (mca):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBombaAmt" Text=""/>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </GroupBox>
+
+                        <!-- 3B. INVERSOR HIBRIDO + BATERIAS + PROTECAO (MODO OFF-GRID / HIBRIDO) -->
+                        <GroupBox x:Name="GrpOffGridHibrido" Visibility="Collapsed" Margin="0">
+                            <GroupBox.Header>
+                                <TextBlock Text="3. Inversor Híbrido, Banco de Baterias e Quadro de Proteção (CC)" Style="{StaticResource Secao}"/>
+                            </GroupBox.Header>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Modelo Inversor Hibrido -->
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="105"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Modelo Inversor Híbrido (c/ ou equivalente):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtHibModelo" Text="Deye SUN-5K-SG06LP1-EU-BM2"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Inversor (kW):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtHibPotKw" Text="5"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Saida CA -->
+                                <Grid Grid.Row="1" Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="215"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="75"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Rede CA (QGBT):" Style="{StaticResource Rotulo}"/>
+                                        <ComboBox x:Name="CmbHibRedeCA" SelectedIndex="0">
+                                            <ComboBoxItem Content="Monofásico (F + N - 220V)"/>
+                                            <ComboBoxItem Content="Monofásico (F + N - 127V)"/>
+                                            <ComboBoxItem Content="Bifásico (F + F + N - 220V / 127V)"/>
+                                            <ComboBoxItem Content="Trifásico (3F + N - 380V / 220V)"/>
+                                            <ComboBoxItem Content="Trifásico (3F + N - 220V / 127V)"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Disj. CA (A):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtHibDisjCA" Text="32"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Cabos CA:" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtHibCaboCA" Text="2×6 mm² + PE"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Banco de Baterias -->
+                                <Grid Grid.Row="2" Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="95"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="95"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Qtd. Bat.:" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBatQtd" Text="2"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Tensão (Vcc):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBatTensao" Text="48"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Cap. Unit. (Ah):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBatAh" Text="100"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="Modelo Bateria (c/ ou equivalente):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBatModelo" Text="UNIPOWER UPLFP48-100 EN"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- QPBB - Quadro de Protecao da Bateria (MCCB + Cabo) -->
+                                <Grid Grid.Row="3" Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Cabo Bateria CC (mm²):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBatCaboMm2" Text="35"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Disjuntor MCCB Bat. (A):" Style="{StaticResource Rotulo}"/>
+                                        <TextBox x:Name="TxtBatMccbA" Text="150"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- RODAPE -->
+        <Grid Grid.Row="2" Margin="12,10,12,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <CheckBox Grid.Column="0" x:Name="ChkAbrirVista" Content="Abrir Vista de Desenho 1:1 após gerar" IsChecked="True" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="BtnLimparCampos" Content="Limpar" Margin="0,0,6,0" ToolTip="Restaura os valores padrão e limpa o JSON da sessão"/>
+                <Button x:Name="BtnAbrirVista" Content="Ir para vista" Margin="0,0,8,0" ToolTip="Abre a vista de desenho informada caso já exista no projeto"/>
+                <Button x:Name="BtnGerar" Content="Gerar Diagrama 1:1" Style="{StaticResource Principal}" MinWidth="160" Margin="0,0,8,0"/>
+                <Button x:Name="BtnCancelar" Content="Cancelar" Margin="0"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

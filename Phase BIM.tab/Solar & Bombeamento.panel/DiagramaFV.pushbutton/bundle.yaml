@@ -1,0 +1,7 @@
+title: |
+  Diagrama
+  FV
+tooltip: Gera automaticamente uma Vista de Desenho 1:1 com o diagrama multifilar fotovoltaico de bombeamento solar a partir do JSON do Phase-Solar ou edição manual.
+author: Nynsu
+context: doc-project
+min_revit_version: 2026

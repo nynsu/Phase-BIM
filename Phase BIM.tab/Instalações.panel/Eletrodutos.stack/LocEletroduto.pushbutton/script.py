@@ -59,6 +59,16 @@ from System.Windows.Media import Brushes, Color, SolidColorBrush
 from System.Windows.Threading import Dispatcher, DispatcherFrame, DispatcherOperationCallback, DispatcherPriority
 
 from pyrevit import revit, DB, forms, script
+import os, sys
+_p = os.path.dirname(__file__)
+while _p and not os.path.exists(os.path.join(_p, 'lib', 'phase_ui.py')):
+    _np = os.path.dirname(_p)
+    if _np == _p: break
+    _p = _np
+if os.path.exists(os.path.join(_p, 'lib', 'phase_ui.py')) and os.path.join(_p, 'lib') not in sys.path:
+    sys.path.insert(0, os.path.join(_p, 'lib'))
+import phase_ui
+phase_ui.instalar_alertas()
 
 doc = revit.doc
 uidoc = revit.uidoc

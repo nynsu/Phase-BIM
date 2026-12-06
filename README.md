@@ -8,25 +8,26 @@ Extensão para o **Autodesk Revit** desenvolvida para o ecossistema **pyRevit** 
 
 ## 🚀 Funcionalidades
 
+- **Diagrama Multifilar FV (`DiagramaFV`):**
+  - Geração automática de **Diagramas Multifilares Fotovoltaicos (1:1)** em `ViewDrafting` com 10 famílias 2D `.rfa` no padrão **IEC 60617**.
+  - Suporte completo aos modos **Drive Solar** (Bombeamento sem Baterias) e **Off-Grid / Híbrido** (Banco de Baterias LiFePO4 com capacidade nominal/útil e **QPBB**).
+  - Importação direta do `.json` exportado pelo **Phase-Solar** (`phase-solar-revit-v2`), com cache de sessão compartilhado com o `EspecBomba` e atualização automática de **Cabos CA** conforme a topologia da rede.
 - **Especificação de Bomba (`EspecBomba`):**
-  - Interface organizada em **3 abas** (*Bomba e Dados*, *Quadro e Inversor*, *Cabos e Eletrodos*) com botões de zoom, checklist de status por bomba e conferência com o circuito elétrico do Revit.
-  - Importação de arquivos `.json` do **Phase-Pump** com persistência em cache de sessão, preenchimento automático de dados (incluindo `Corrente_Datasheet`) e lançamento do cabo de força em eletrodutos conectados.
-  - Seleção automática do quadro EBARA (`BMS`, `STS`, `APS`) ou modo **Quadro Metálico (Inversor Solar)** com leitura dinâmica de `ALTURA × LARGURA × PROFUNDIDADE` em mm.
-  - Seleção automática do **Inversor de Frequência Solar WEG CFW500 IP20** (`220 V` / `380 V`) pela corrente nominal da bomba (`× 1,20` com regra de tolerância e desempate por carcaça) e gravação de `Descrição do Material` e `Modelo` (`REF.: WEG CFW500`).
-  - Cálculo de cabos dos eletrodos (`NE`, `ND`, `REF`), geração de tabela no Revit e lançamento/remoção automática dos **3 sensores de nível** (`Sensor_Poço.rfa`) ao lado do poço quando em Relé de Nível (`≤ 200 m`).
+  - Interface organizada em **3 abas** (*Bomba e Dados*, *Quadro e Inversor*, *Cabos e Eletrodos*) com sub-abas independentes para **QCB (Bomba)** e **QPBB (Baterias)** em projetos híbridos.
+  - Importação de arquivos `.json` do **Phase-Pump** e do **Phase-Solar** com cache compartilhado por projeto, preenchimento automático de dados e lançamento do cabo de força em eletrodutos conectados.
+  - Ajuste e lançamento interativo da família **`Quadro Metálico Sobrepor.rfa`** (`ALTURA × LARGURA × PROFUNDIDADE`, `Descrição do Material` e `Modelo`) para Quadro do Drive e QPBB.
+  - Seleção automática de inversores solares **WEG CFW500**, **INVT GD100-PV** (`1Ø` e `3Ø`) e **Deye Híbrido** (`14` modelos `48 Vcc`), além de geração da **Ficha Técnica FV** em `ViewDrafting 1:1` pronta para prancha.
+  - Cálculo de cabos dos eletrodos (`NE`, `ND`, `REF`), geração de tabela, **Perfil Esquemático do Poço** (`ViewDrafting 1:1`) e lançamento/remoção automática dos **3 sensores de nível** (`Sensor_Poço.rfa`).
 - **Locação de Eletroduto (`LocEletroduto`):**
-  - Classifica automaticamente os eletrodutos (`Sobreposto`, `Enterrado`, `Embutido na Laje` ou `Parede`).
-  - Interface visual dedicada com ajuste da altura de laje, prévia em tempo real, quantitativo em metros e filtros por diâmetro e situação.
-  - Gravação transacional segura no Revit com suporte completo a Undo (`Ctrl+Z`).
+  - Classifica automaticamente os eletrodutos (`Sobreposto`, `Enterrado`, `Embutido na Laje` ou `Parede`) com ajuste da altura de laje, prévia em tempo real, quantitativo em metros e filtros por diâmetro e situação.
 - **Alinhar e Conectar Eletroduto (`AlinharEletroduto`):**
-  - Seleciona um eletroduto de referência e alinha o segundo em eixo (`XY`) e elevação (`Z`).
-  - Une trechos paralelos em um único eletroduto contínuo (ou insere luva quando tipo/diâmetro diferem) e estende + cria curva automática (`NewElbowFitting`) em trechos em ângulo.
+  - Alinha eletrodutos em eixo (`XY`) e elevação (`Z`), unindo trechos paralelos ou inserindo curva/luva automática (`NewElbowFitting`).
 - **Lançar Cabo (`LancarCabo`):**
-  - Lançamento manual de cabos (tipo de condutor, bitola `*mm²_Fase A` e quantidade de vias) em eletrodutos selecionados e em toda a rede conectada.
-  - Inspeção e limpeza de cabos já existentes na sequência e verificação automática de taxa de ocupação pela **NBR 5410** com sugestão de diâmetro mínimo.
+  - Lançamento manual de cabos (tipo de condutor, bitola e quantidade de vias) em eletrodutos selecionados e na rede conectada, com inspeção, limpeza e verificação pela **NBR 5410**.
 - **Editor de Famílias (`EditorFamilias`):**
-  - Lista todas as famílias lançadas no projeto com filtro por **Tabela/Schedule** (inclusive opção *Só em prancha*), **Categoria**, pesquisa por nome/parâmetro e edição em lote de múltiplos tipos e instâncias.
-  - Limpeza rápida de valores, exportação para CSV, seleção/zoom no Revit e remoção automática de fórmulas travadas diretamente no `.rfa` (`EditFamily`).
+  - Edição em lote de múltiplos tipos e instâncias com filtro por **Tabela/Schedule**, **Categoria**, exportação CSV e remoção de fórmulas travadas no `.rfa`.
+- **Experiência Visual Unificada (`lib/phase_ui.py`):**
+  - Ribbon organizada em painéis temáticos (*Instalações* com `Eletrodutos.stack`, *Solar & Bombeamento*, *Famílias* e *Beta*) com ícones em duas cores (tema claro/escuro) e diálogos modais padronizados (Informação, Confirmação, Sucesso e Falha).
 
 ## 📦 Como Instalar no Autodesk Revit
 

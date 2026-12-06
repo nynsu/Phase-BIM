@@ -26,6 +26,16 @@ from System.Collections.Generic import List
 from System.ComponentModel import INotifyPropertyChanged, PropertyChangedEventArgs
 from System.Windows.Input import Key
 from pyrevit import revit, DB, forms
+import os, sys
+_p = os.path.dirname(__file__)
+while _p and not os.path.exists(os.path.join(_p, 'lib', 'phase_ui.py')):
+    _np = os.path.dirname(_p)
+    if _np == _p: break
+    _p = _np
+if os.path.exists(os.path.join(_p, 'lib', 'phase_ui.py')) and os.path.join(_p, 'lib') not in sys.path:
+    sys.path.insert(0, os.path.join(_p, 'lib'))
+import phase_ui
+phase_ui.instalar_alertas()
 
 doc = revit.doc
 uidoc = revit.uidoc

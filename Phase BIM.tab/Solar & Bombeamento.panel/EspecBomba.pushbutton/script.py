@@ -51,6 +51,16 @@ from System.Windows.Input import Key, Keyboard, ModifierKeys
 from System.Windows.Media import Brushes, Color, SolidColorBrush
 
 from pyrevit import revit, DB, UI, forms, script
+import os, sys
+_p = os.path.dirname(__file__)
+while _p and not os.path.exists(os.path.join(_p, 'lib', 'phase_ui.py')):
+    _np = os.path.dirname(_p)
+    if _np == _p: break
+    _p = _np
+if os.path.exists(os.path.join(_p, 'lib', 'phase_ui.py')) and os.path.join(_p, 'lib') not in sys.path:
+    sys.path.insert(0, os.path.join(_p, 'lib'))
+import phase_ui
+phase_ui.instalar_alertas()
 
 try:
     from Autodesk.Revit.Exceptions import OperationCanceledException
@@ -488,6 +498,143 @@ def selecionar_inversor_cfw500(corrente_bomba_raw, classe_tensao_raw):
         .format(classe_v, corrente_ref).replace(u'.', u','))
 
 
+# Espelho exato de INVT_GD100_PV_RAW / INVT_DRIVES (Phase-Solar/src/data/drivesSolares.ts)
+TABELA_INVT_GD100_PV = [
+    # 1PH 220V Input / 1PH 220V Output (-SS2) -> 220 V, 1 fase
+    {'modelo': u'GD100-0R4G-SS2-PV', 'serie': u'SS2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 1, 'corrente_nominal_inversor_a': 4.2, 'kw': 0.4, 'hp': 0.5},
+    {'modelo': u'GD100-0R7G-SS2-PV', 'serie': u'SS2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 1, 'corrente_nominal_inversor_a': 7.2, 'kw': 0.75, 'hp': 1.0},
+    {'modelo': u'GD100-1R5G-SS2-PV', 'serie': u'SS2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 1, 'corrente_nominal_inversor_a': 10.2, 'kw': 1.5, 'hp': 2.0},
+    {'modelo': u'GD100-2R2G-SS2-PV', 'serie': u'SS2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 1, 'corrente_nominal_inversor_a': 14.0, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-2R2G-SS2-PV H', 'serie': u'SS2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 1, 'corrente_nominal_inversor_a': 14.0, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-004G-SS2-PV H', 'serie': u'SS2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 1, 'corrente_nominal_inversor_a': 32.0, 'kw': 4.0, 'hp': 5.5},
+
+    # 1PH 220V Input / 3PH 220V Output (-S2) -> 220 V, 3 fases
+    {'modelo': u'GD100-0R4G-S2-PV', 'serie': u'S2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 2.5, 'kw': 0.4, 'hp': 0.5},
+    {'modelo': u'GD100-0R7G-S2-PV', 'serie': u'S2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 4.2, 'kw': 0.75, 'hp': 1.0},
+    {'modelo': u'GD100-1R5G-S2-PV', 'serie': u'S2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 7.5, 'kw': 1.5, 'hp': 2.0},
+    {'modelo': u'GD100-2R2G-S2-PV', 'serie': u'S2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 10.0, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-2R2G-S2-PV H', 'serie': u'S2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 10.0, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-004G-S2-PV H', 'serie': u'S2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 16.0, 'kw': 4.0, 'hp': 5.5},
+
+    # 3PH 220V (-2) -> 220 V, 3 fases
+    {'modelo': u'GD100-1R5G-2-PV', 'serie': u'2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 7.5, 'kw': 1.5, 'hp': 2.0},
+    {'modelo': u'GD100-2R2G-2-PV', 'serie': u'2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 10.0, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-004G-2-PV', 'serie': u'2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 16.0, 'kw': 4.0, 'hp': 5.5},
+    {'modelo': u'GD100-5R5G-2-PV', 'serie': u'2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 20.0, 'kw': 5.5, 'hp': 7.5},
+    {'modelo': u'GD100-7R5G-2-PV', 'serie': u'2', 'hv': False, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 30.0, 'kw': 7.5, 'hp': 10.0},
+    {'modelo': u'GD100-2R2G-2-PV H', 'serie': u'2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 10.0, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-004G-2-PV H', 'serie': u'2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 16.0, 'kw': 4.0, 'hp': 5.5},
+    {'modelo': u'GD100-5R5G-2-PV H', 'serie': u'2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 20.0, 'kw': 5.5, 'hp': 7.5},
+    {'modelo': u'GD100-7R5G-2-PV H', 'serie': u'2', 'hv': True, 'tensao_saida_v': 220, 'fases_saida': 3, 'corrente_nominal_inversor_a': 30.0, 'kw': 7.5, 'hp': 10.0},
+
+    # 3PH 380V (-4 padrão 800Vcc) -> 380 V, 3 fases
+    {'modelo': u'GD100-0R7G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 2.5, 'kw': 0.75, 'hp': 1.0},
+    {'modelo': u'GD100-1R5G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 4.2, 'kw': 1.5, 'hp': 2.0},
+    {'modelo': u'GD100-2R2G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 5.5, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-004G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 9.5, 'kw': 4.0, 'hp': 5.5},
+    {'modelo': u'GD100-5R5G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 14.0, 'kw': 5.5, 'hp': 7.5},
+    {'modelo': u'GD100-7R5G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 18.5, 'kw': 7.5, 'hp': 10.0},
+    {'modelo': u'GD100-011G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 25.0, 'kw': 11.0, 'hp': 15.0},
+    {'modelo': u'GD100-015G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 32.0, 'kw': 15.0, 'hp': 20.0},
+    {'modelo': u'GD100-018G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 38.0, 'kw': 18.5, 'hp': 25.0},
+    {'modelo': u'GD100-022G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 45.0, 'kw': 22.0, 'hp': 30.0},
+    {'modelo': u'GD100-030G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 60.0, 'kw': 30.0, 'hp': 41.0},
+    {'modelo': u'GD100-037G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 75.0, 'kw': 37.0, 'hp': 50.0},
+    {'modelo': u'GD100-045G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 92.0, 'kw': 45.0, 'hp': 61.0},
+    {'modelo': u'GD100-055G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 115.0, 'kw': 55.0, 'hp': 73.0},
+    {'modelo': u'GD100-075G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 150.0, 'kw': 75.0, 'hp': 100.0},
+    {'modelo': u'GD100-090G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 180.0, 'kw': 90.0, 'hp': 120.0},
+    {'modelo': u'GD100-110G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 215.0, 'kw': 110.0, 'hp': 147.0},
+    {'modelo': u'GD100-132G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 260.0, 'kw': 132.0, 'hp': 177.0},
+    {'modelo': u'GD100-160G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 305.0, 'kw': 160.0, 'hp': 214.0},
+    {'modelo': u'GD100-185G-4-PV', 'serie': u'4', 'hv': False, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 340.0, 'kw': 185.0, 'hp': 248.0},
+
+    # 3PH 380V (-4 HV 900Vcc) -> 380 V, 3 fases
+    {'modelo': u'GD100-2R2G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 5.5, 'kw': 2.2, 'hp': 3.0},
+    {'modelo': u'GD100-004G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 9.5, 'kw': 4.0, 'hp': 5.5},
+    {'modelo': u'GD100-5R5G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 14.0, 'kw': 5.5, 'hp': 7.5},
+    {'modelo': u'GD100-7R5G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 18.5, 'kw': 7.5, 'hp': 10.0},
+    {'modelo': u'GD100-011G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 25.0, 'kw': 11.0, 'hp': 15.0},
+    {'modelo': u'GD100-015G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 32.0, 'kw': 15.0, 'hp': 20.0},
+    {'modelo': u'GD100-018G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 38.0, 'kw': 18.5, 'hp': 25.0},
+    {'modelo': u'GD100-022G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 45.0, 'kw': 22.0, 'hp': 30.0},
+    {'modelo': u'GD100-030G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 60.0, 'kw': 30.0, 'hp': 41.0},
+    {'modelo': u'GD100-037G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 75.0, 'kw': 37.0, 'hp': 50.0},
+    {'modelo': u'GD100-045G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 92.0, 'kw': 45.0, 'hp': 61.0},
+    {'modelo': u'GD100-055G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 115.0, 'kw': 55.0, 'hp': 73.0},
+    {'modelo': u'GD100-075G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 150.0, 'kw': 75.0, 'hp': 100.0},
+    {'modelo': u'GD100-090G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 180.0, 'kw': 90.0, 'hp': 120.0},
+    {'modelo': u'GD100-110G-4-PV H', 'serie': u'4', 'hv': True, 'tensao_saida_v': 380, 'fases_saida': 3, 'corrente_nominal_inversor_a': 215.0, 'kw': 110.0, 'hp': 147.0},
+]
+
+
+def selecionar_inversor_invt(corrente_bomba_raw, classe_tensao_raw, fases_saida=3):
+    """Seleciona o modelo INVT GD100-PV IP20 por corte direto da corrente nominal (fator 1.0, sem tolerância)."""
+    if corrente_bomba_raw is None or to_text(corrente_bomba_raw).strip() == u'':
+        return None, u'Informe a corrente nominal da bomba (A).'
+    corrente_bomba = valor_numero(to_text(corrente_bomba_raw))
+    if corrente_bomba is None or corrente_bomba <= 0:
+        return None, u'Corrente nominal da bomba inválida (deve ser > 0 A).'
+
+    v_num = valor_numero(to_text(classe_tensao_raw))
+    if v_num is None or int(round(v_num)) not in (220, 380):
+        return None, u'Classe de tensão deve ser 220 V ou 380 V.'
+    classe_v = int(round(v_num))
+
+    fases = 1 if int(fases_saida) == 1 else 3
+    candidatos = [
+        (idx, item) for idx, item in enumerate(TABELA_INVT_GD100_PV)
+        if item['tensao_saida_v'] == classe_v and item['fases_saida'] == fases
+    ]
+    if not candidatos:
+        fase_lbl = u'monofásico (1Ø)' if fases == 1 else u'trifásico (3Ø)'
+        return None, u'Nenhum modelo INVT GD100-PV {} V {} disponível.'.format(classe_v, fase_lbl)
+
+    ordenadas = [item for _, item in sorted(
+        candidatos,
+        key=lambda par: (par[1]['corrente_nominal_inversor_a'], par[1]['hp'], 1 if par[1]['hv'] else 0, par[0])
+    )]
+
+    for item in ordenadas:
+        i_inv = item['corrente_nominal_inversor_a']
+        if i_inv >= corrente_bomba - 1e-12:
+            return {
+                'modelo': item['modelo'],
+                'serie': item['serie'],
+                'hv': item['hv'],
+                'corrente_nominal_inversor_a': i_inv,
+                'classe_tensao_v': classe_v,
+                'fases_saida': fases,
+                'kw': item['kw'],
+                'hp': item['hp'],
+                'corrente_bomba_a': corrente_bomba,
+                'status': u'ATENDE',
+            }, None
+
+    fase_lbl = u'1Ø' if fases == 1 else u'3Ø'
+    return None, (
+        u'Nenhum modelo INVT GD100-PV {} V ({}) atende à corrente nominal {:.2f} A.'
+        .format(classe_v, fase_lbl, corrente_bomba).replace(u'.', u','))
+
+
+CATALOGO_DEYE_HIBRIDO = [
+    {'modelo': u'SUN-3K-SG06LP1-EU-BM1', 'pot_kw': u'3', 'rede_ca': u'Monofásico 220 V', 'mppts': u'1 MPPT (18 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-5K-SG06LP1-EU-BM2', 'pot_kw': u'5', 'rede_ca': u'Monofásico 220 V', 'mppts': u'2 MPPTs (18+18 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-6K-SG06LP1-EU-BM2', 'pot_kw': u'6', 'rede_ca': u'Monofásico 220 V', 'mppts': u'2 MPPTs (18+18 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-8K-SG06LP1-EU-BM3', 'pot_kw': u'8', 'rede_ca': u'Monofásico 220 V', 'mppts': u'3 MPPTs (36+18+18 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-10K-SG06LP1-EU-BM3', 'pot_kw': u'10', 'rede_ca': u'Monofásico 220 V', 'mppts': u'3 MPPTs (36+36+18 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-12K-SG06LP1-EU-BM3', 'pot_kw': u'12', 'rede_ca': u'Monofásico 220 V', 'mppts': u'3 MPPTs (36+36+18 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-16K-SG01LP1-EU', 'pot_kw': u'16', 'rede_ca': u'Monofásico 220 V', 'mppts': u'3 MPPTs (32+32+32 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-5K-SG01LP1-US', 'pot_kw': u'5', 'rede_ca': u'Bifásico 127/220 V', 'mppts': u'2 MPPTs (13+13 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-8K-SG01LP1-US', 'pot_kw': u'8', 'rede_ca': u'Bifásico 127/220 V', 'mppts': u'2 MPPTs (26+26 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-8K-SG05LP3-EU-SM2', 'pot_kw': u'8', 'rede_ca': u'Trifásico 220/380 V', 'mppts': u'2 MPPTs (26+26 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-10K-SG05LP3-EU-SM2', 'pot_kw': u'10', 'rede_ca': u'Trifásico 220/380 V', 'mppts': u'2 MPPTs (26+26 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-12K-SG05LP3-EU-SM2', 'pot_kw': u'12', 'rede_ca': u'Trifásico 220/380 V', 'mppts': u'2 MPPTs (26+26 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-15K-SG05LP3-EU-SM2', 'pot_kw': u'15', 'rede_ca': u'Trifásico 220/380 V', 'mppts': u'2 MPPTs (36+36 A)', 'bat_v': u'48', 'ip': u'IP65'},
+    {'modelo': u'SUN-20K-SG05LP3-EU-SM2', 'pot_kw': u'20', 'rede_ca': u'Trifásico 220/380 V', 'mppts': u'2 MPPTs (36+36 A)', 'bat_v': u'48', 'ip': u'IP65'},
+]
+
+
 def coletar_inversores_projeto():
     """Coleta instâncias de Inversor de Frequência Solar no projeto."""
     inversores = []
@@ -514,7 +661,7 @@ def coletar_inversores_projeto():
                     tipo_nome = u''
                 fam_nome = getattr(elem_type, 'FamilyName', u'') or u''
             tudo = u'{} {} {}'.format(nome, fam_nome, tipo_nome).lower()
-            if u'inversor' not in tudo and u'cfw' not in tudo:
+            if not any(k in tudo for k in (u'inversor', u'cfw', u'invt', u'gd100', u'deye', u'híbrido', u'hibrido', u'sg05', u'sg06', u'sg01')):
                 continue
             if u'quadro' in fam_nome.lower() or u'painel' in fam_nome.lower() or u'caixa' in fam_nome.lower():
                 continue
@@ -666,26 +813,50 @@ def _caminho_cache_json_sessao(bomba):
     return os.path.join(tempfile.gettempdir(), u'phase_bim_especbomba_{}.json'.format(digest))
 
 
-def salvar_cache_json_sessao(bomba, dados):
-    caminho = _caminho_cache_json_sessao(bomba)
-    if not caminho or not isinstance(dados, dict):
+def _caminho_cache_json_compartilhado():
+    titulo = to_text(getattr(doc, 'Title', u'') or u'projeto')
+    digest = hashlib.md5(titulo.encode('utf-8')).hexdigest()
+    return os.path.join(tempfile.gettempdir(), u'phase_bim_solar_shared_{}.json'.format(digest))
+
+
+def salvar_cache_json_sessao(bomba, dados, origem_nome=u'EspecBomba'):
+    if not isinstance(dados, dict):
         return
+    caminho = _caminho_cache_json_sessao(bomba)
+    if caminho:
+        try:
+            with codecs.open(caminho, 'w', encoding='utf-8') as f:
+                json.dump(dados, f, ensure_ascii=False)
+        except Exception:
+            pass
     try:
-        with codecs.open(caminho, 'w', encoding='utf-8') as f:
-            json.dump(dados, f, ensure_ascii=False)
+        payload = {'origem': to_text(origem_nome or u'EspecBomba'), 'data': dados}
+        with codecs.open(_caminho_cache_json_compartilhado(), 'w', encoding='utf-8') as f:
+            json.dump(payload, f, ensure_ascii=False)
     except Exception:
         pass
 
 
 def carregar_cache_json_sessao(bomba):
-    caminho = _caminho_cache_json_sessao(bomba)
-    if not caminho or not os.path.exists(caminho):
-        return None
-    try:
-        with codecs.open(caminho, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except Exception:
-        return None
+    c_bomba = _caminho_cache_json_sessao(bomba)
+    c_shared = _caminho_cache_json_compartilhado()
+    candidatos = []
+    if c_bomba and os.path.exists(c_bomba):
+        candidatos.append((os.path.getmtime(c_bomba), c_bomba))
+    if c_shared and os.path.exists(c_shared):
+        candidatos.append((os.path.getmtime(c_shared), c_shared))
+    candidatos.sort(key=lambda x: x[0], reverse=True)
+    for _, cam in candidatos:
+        try:
+            with codecs.open(cam, 'r', encoding='utf-8') as f:
+                raw = json.load(f)
+            if isinstance(raw, dict) and 'data' in raw and isinstance(raw.get('data'), dict):
+                return raw['data']
+            if isinstance(raw, dict):
+                return raw
+        except Exception:
+            continue
+    return None
 
 
 def erro_amigavel(ex):
@@ -857,8 +1028,12 @@ def extrair_cabo_json(dados, carga):
     """Extrai o cabo dimensionado do JSON do Phase-Pump.
     Retorna dict {'secao', 'qtd', 'tipo', 'descricao', 'comprimento_m', 'queda_tensao_pct'} ou None.
     """
-    cabo_obj = (carga.get('cabo') if isinstance(carga, dict) else None) or (
-        dados.get('cabo') if isinstance(dados, dict) else None) or {}
+    cabo_obj = (
+        (carga.get('cabo') if isinstance(carga, dict) else None)
+        or (carga.get('caboSubmerso') if isinstance(carga, dict) else None)
+        or (dados.get('cabo') if isinstance(dados, dict) else None)
+        or {}
+    )
     if not isinstance(cabo_obj, dict):
         cabo_obj = {}
 
@@ -1665,7 +1840,192 @@ def zerar_eletrodos_qcb(quadro):
 
 NOME_FAMILIA_SENSOR = u'Sensor_Poço'
 RFA_SENSOR_POCO = os.path.join(os.path.dirname(__file__), u'Sensor_Poço.rfa')
+NOME_FAMILIA_QUADRO_SOBREPOR = u'Quadro Metálico Sobrepor'
+RFA_QUADRO_SOBREPOR = os.path.join(os.path.dirname(__file__), u'Quadro Metálico Sobrepor.rfa')
 ETAPAS_SENSORES = (u'NE', u'ND', u'REF')
+
+
+def extrair_quadros_json(dados):
+    """Extrai dimensões e especificações de quadros metálicos (Drive Solar e/ou QPBB) do JSON."""
+    if not isinstance(dados, dict):
+        return []
+    itens = []
+    inv = dados.get('inversor') or {}
+    qm = inv.get('quadroMetalico')
+    if isinstance(qm, dict) and qm.get('necessitaQuadro', True) is not False:
+        try:
+            h_mm = int(round(float(qm.get('alturaMm') or (float(qm.get('alturaCm') or 0) * 10))))
+            l_mm = int(round(float(qm.get('larguraMm') or (float(qm.get('larguraCm') or 0) * 10))))
+            p_mm = int(round(float(qm.get('profundidadeMm') or (float(qm.get('profundidadeCm') or 0) * 10))))
+        except Exception:
+            h_mm = l_mm = p_mm = 0
+        if h_mm > 0 and l_mm > 0 and p_mm > 0:
+            lbl = to_text(qm.get('label') or u'{} × {} × {} cm'.format(h_mm // 10, l_mm // 10, p_mm // 10))
+            itens.append({
+                'tipo': 'drive',
+                'titulo': u'Quadro do Inversor (Drive): {}'.format(lbl),
+                'nome_painel': u'QCB - Inversor Solar',
+                'altura_mm': h_mm,
+                'largura_mm': l_mm,
+                'profundidade_mm': p_mm,
+                'modelo': u'Quadro Metálico (Inversor Solar)',
+                'descricao': (
+                    u'Quadro de Comando para Inversor Solar, metálico, de sobrepor, '
+                    u'dimensões mínimas de {} × {} × {} mm, grau de proteção IP54 ou superior, '
+                    u'completo com placa de montagem'
+                ).format(h_mm, l_mm, p_mm),
+            })
+
+    cp = dados.get('cabosEProtecoes') or {}
+    cbat = cp.get('circuitoBaterias') or {}
+    qpbb = cbat.get('qpbb')
+    if isinstance(qpbb, dict):
+        try:
+            h_mm = int(round(float(qpbb.get('alturaMm') or (float(qpbb.get('alturaCm') or 0) * 10))))
+            l_mm = int(round(float(qpbb.get('larguraMm') or (float(qpbb.get('larguraCm') or 0) * 10))))
+            p_mm = int(round(float(qpbb.get('profundidadeMm') or (float(qpbb.get('profundidadeCm') or 0) * 10))))
+        except Exception:
+            h_mm = l_mm = p_mm = 0
+        if h_mm > 0 and l_mm > 0 and p_mm > 0:
+            lbl = to_text(qpbb.get('label') or u'{} × {} × {} cm'.format(h_mm // 10, l_mm // 10, p_mm // 10))
+            itens.append({
+                'tipo': 'qpbb',
+                'titulo': u'QPBB (Baterias): {}'.format(lbl),
+                'nome_painel': u'QPBB - Baterias',
+                'altura_mm': h_mm,
+                'largura_mm': l_mm,
+                'profundidade_mm': p_mm,
+                'modelo': u'QPBB - Quadro de Proteção CC',
+                'descricao': (
+                    u'Quadro de Proteção de Banco de Baterias (QPBB), metálico, de sobrepor, '
+                    u'dimensões mínimas de {} × {} × {} mm, placa de montagem, grau de proteção IP54 ou superior'
+                ).format(h_mm, l_mm, p_mm),
+            })
+    return itens
+
+
+def _obter_familia_quadro_sobrepor():
+    """Localiza a família Quadro Metálico Sobrepor no projeto ou carrega do .rfa da extensão."""
+    fam = None
+    alvo_low = NOME_FAMILIA_QUADRO_SOBREPOR.lower()
+    for f in DB.FilteredElementCollector(doc).OfClass(DB.Family):
+        if to_text(f.Name).strip().lower() == alvo_low:
+            fam = f
+            break
+    if fam is None:
+        if not os.path.exists(RFA_QUADRO_SOBREPOR):
+            raise Exception(u'Arquivo da família não encontrado: {}'.format(RFA_QUADRO_SOBREPOR))
+        ref_fam = clr.Reference[DB.Family]()
+        if not doc.LoadFamily(RFA_QUADRO_SOBREPOR, ref_fam):
+            raise Exception(u'Não foi possível carregar a família {}.'.format(NOME_FAMILIA_QUADRO_SOBREPOR))
+        fam = ref_fam.Value
+    return fam
+
+
+def _buscar_param_dim(holder, nome_upper):
+    if holder is None:
+        return None
+    p = holder.LookupParameter(nome_upper)
+    if p is not None:
+        return p
+    for cand in holder.Parameters:
+        try:
+            if to_text(cand.Definition.Name).strip().upper() == nome_upper:
+                return cand
+        except Exception:
+            continue
+    return None
+
+
+def _definir_dims_em_holder(holder, dims_mm):
+    """Tenta gravar ALTURA, LARGURA e PROFUNDIDADE no holder (instância ou tipo). Retorna faltantes."""
+    faltantes = []
+    for nome_p, val_mm in dims_mm:
+        p = _buscar_param_dim(holder, nome_p)
+        if p is not None and not p.IsReadOnly and p.StorageType == DB.StorageType.Double:
+            p.Set(float(val_mm) / 304.8)
+        else:
+            faltantes.append((nome_p, val_mm))
+    return faltantes
+
+
+def _obter_ou_criar_simbolo_quadro(fam, h_mm, l_mm, p_mm):
+    """Retorna um FamilySymbol da família com o tamanho solicitado (criando tipo se necessário)."""
+    simbolos_ids = list(fam.GetFamilySymbolIds()) if fam is not None else []
+    if not simbolos_ids:
+        raise Exception(u'A família {} não possui tipos disponíveis.'.format(NOME_FAMILIA_QUADRO_SOBREPOR))
+
+    nome_tipo_alvo = u'{}x{}x{}mm'.format(int(h_mm), int(l_mm), int(p_mm))
+    sym_existente = None
+    sym_base = doc.GetElement(simbolos_ids[0])
+    for sid in simbolos_ids:
+        s = doc.GetElement(sid)
+        try:
+            sn = to_text(s.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM).AsString() or s.Name).strip()
+        except Exception:
+            sn = u''
+        if sn.lower() == nome_tipo_alvo.lower():
+            sym_existente = s
+            break
+
+    dims = ((u'ALTURA', h_mm), (u'LARGURA', l_mm), (u'PROFUNDIDADE', p_mm))
+    # Verifica se os parâmetros de dimensão estão no Tipo
+    tem_dim_no_tipo = any(
+        (_buscar_param_dim(sym_base, n) is not None and not _buscar_param_dim(sym_base, n).IsReadOnly)
+        for n, _ in dims
+    )
+
+    if sym_existente is not None:
+        sym = sym_existente
+    elif tem_dim_no_tipo:
+        sym = sym_base.Duplicate(nome_tipo_alvo)
+    else:
+        sym = sym_base
+
+    if tem_dim_no_tipo:
+        _definir_dims_em_holder(sym, dims)
+
+    if not sym.IsActive:
+        sym.Activate()
+        doc.Regenerate()
+    return sym
+
+
+def ajustar_dimensoes_quadro(quadro, h_mm, l_mm, p_mm, descricao=None, modelo=None):
+    """Ajusta ALTURA, LARGURA e PROFUNDIDADE (mm) de um quadro já existente no modelo (e opcionalmente descrição/modelo)."""
+    if quadro is None:
+        raise Exception(u'Nenhum quadro selecionado.')
+    dims = ((u'ALTURA', h_mm), (u'LARGURA', l_mm), (u'PROFUNDIDADE', p_mm))
+    t, avisos = transacao(u'{} - Ajustar Dimensões do Quadro'.format(NOME_FERRAMENTA))
+    t.Start()
+    try:
+        faltantes = _definir_dims_em_holder(quadro, dims)
+        if faltantes:
+            tipo_atual = doc.GetElement(quadro.GetTypeId())
+            fam = tipo_atual.Family if isinstance(tipo_atual, DB.FamilySymbol) else None
+            if fam is not None:
+                sym_alvo = _obter_ou_criar_simbolo_quadro(fam, h_mm, l_mm, p_mm)
+                if sym_alvo is not None and sym_alvo.Id != quadro.GetTypeId():
+                    quadro.ChangeTypeId(sym_alvo.Id)
+                _definir_dims_em_holder(sym_alvo, faltantes)
+        if descricao:
+            p_desc, _ = localizar_descricao(quadro, False)
+            if p_desc is None:
+                criar_parametro_descricao(quadro)
+                doc.Regenerate()
+                p_desc, _ = localizar_descricao(quadro, False)
+            if p_desc is not None and not p_desc.IsReadOnly:
+                p_desc.Set(descricao)
+        if modelo:
+            gravar_modelo(quadro, modelo, False, u'QPBB')
+        doc.Regenerate()
+        if t.Commit() != DB.TransactionStatus.Committed:
+            raise Exception(u'O Revit não confirmou o ajuste de dimensões do quadro.')
+    except Exception:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        raise
+    return sorted(set(avisos.avisos))
 
 
 def _tag_sensor_bomba(etapa, bomba):
@@ -2121,11 +2481,611 @@ def criar_ou_atualizar_tabela_eletrodos():
 
 
 # ==========================================================================
+# 4C. PERFIL ESQUEMÁTICO DO POÇO (VISTA DE DESENHO 1:1)
+# ==========================================================================
+def _sanitizar_nome_vista(nome):
+    limpo = re.sub(r'[\\:\{\}\[\]\|;<>\?`~]+', u' ', to_text(nome)).strip()
+    limpo = re.sub(r'\s+', u' ', limpo)
+    return limpo[:60] if limpo else u'Poço'
+
+
+def _fmt_num_perfil(v):
+    fv = float(v)
+    if abs(fv - round(fv)) < 1e-6:
+        return to_text(int(round(fv)))
+    return u'{:.1f}'.format(fv).replace(u'.', u',')
+
+
+def gerar_ou_atualizar_vista_perfil_poco(
+    nome_bomba,
+    ne_m,
+    nd_m,
+    pbomba_m,
+    incluir_eletrodos=True,
+    modelo_bomba=u'',
+    pot_cv=u'',
+    vazao_m3h=None,
+    amt_mca=None,
+):
+    """Cria ou atualiza uma Vista de Desenho (1:1) com o perfil realista do poço."""
+    def _mm(val):
+        return DB.UnitUtils.ConvertToInternalUnits(float(val), DB.UnitTypeId.Millimeters)
+
+    def _pt(x, y):
+        return DB.XYZ(_mm(x), _mm(y), 0.0)
+
+    nome_vista = u'Perfil Esquemático - {}'.format(_sanitizar_nome_vista(nome_bomba))
+
+    vista = None
+    criada_agora = False
+    for vd in DB.FilteredElementCollector(doc).OfClass(DB.ViewDrafting):
+        try:
+            if not vd.IsTemplate and to_text(vd.Name).strip().lower() == nome_vista.lower():
+                vista = vd
+                break
+        except Exception:
+            pass
+
+    t, avisos = transacao(u'{} - Perfil Esquemático do Poço'.format(NOME_FERRAMENTA))
+    t.Start()
+    try:
+        if vista is None:
+            vft_id = None
+            for vft in DB.FilteredElementCollector(doc).OfClass(DB.ViewFamilyType):
+                if vft.ViewFamily == DB.ViewFamily.Drafting:
+                    vft_id = vft.Id
+                    break
+            if vft_id is None:
+                raise Exception(u'Nenhum tipo de Vista de Desenho (Drafting View) encontrado no projeto.')
+            vista = DB.ViewDrafting.Create(doc, vft_id)
+            vista.Name = nome_vista
+            criada_agora = True
+        else:
+            for cls in (DB.TextNote, DB.FilledRegion, DB.CurveElement):
+                for el_old in list(DB.FilteredElementCollector(doc, vista.Id).OfClass(cls)):
+                    try:
+                        doc.Delete(el_old.Id)
+                    except Exception:
+                        pass
+
+        try:
+            vista.Scale = 1
+        except Exception:
+            pass
+
+        def _draw_line(x1, y1, x2, y2, ls=None):
+            p1, p2 = _pt(x1, y1), _pt(x2, y2)
+            if p1.DistanceTo(p2) < _mm(1.0):
+                return None
+            dc = doc.Create.NewDetailCurve(vista, DB.Line.CreateBound(p1, p2))
+            if ls is not None:
+                dc.LineStyle = ls
+            return dc
+
+        def _draw_rect(x1, y1, x2, y2, ls=None):
+            _draw_line(x1, y1, x2, y1, ls)
+            _draw_line(x2, y1, x2, y2, ls)
+            _draw_line(x2, y2, x1, y2, ls)
+            _draw_line(x1, y2, x1, y1, ls)
+
+        def _draw_circle(cx, cy, r, ls=None):
+            c = _pt(cx, cy)
+            rad = _mm(r)
+            for a1, a2 in ((0.0, math.pi), (math.pi, 2.0 * math.pi)):
+                dc = doc.Create.NewDetailCurve(
+                    vista, DB.Arc.Create(c, rad, a1, a2, DB.XYZ.BasisX, DB.XYZ.BasisY)
+                )
+                if ls is not None:
+                    dc.LineStyle = ls
+
+        solid_pat = None
+        for fpe in DB.FilteredElementCollector(doc).OfClass(DB.FillPatternElement):
+            try:
+                if fpe.GetFillPattern().IsSolidFill:
+                    solid_pat = fpe.Id
+                    break
+            except Exception:
+                pass
+
+        inv_ls_id = None
+        for gs in DB.FilteredElementCollector(doc).OfClass(DB.GraphicsStyle):
+            try:
+                if gs.Name and u'invis' in to_text(gs.Name).lower():
+                    inv_ls_id = gs.Id
+                    break
+            except Exception:
+                pass
+
+        def _fill_type(name, r, g, b):
+            all_frt = list(DB.FilteredElementCollector(doc).OfClass(DB.FilledRegionType))
+            target = None
+            for frt in all_frt:
+                p_n = frt.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM)
+                if p_n is not None and to_text(p_n.AsString()) == name:
+                    target = frt
+                    break
+            if target is None:
+                target = all_frt[0].Duplicate(name)
+            if solid_pat is not None:
+                try:
+                    target.ForegroundPatternId = solid_pat
+                except Exception:
+                    pass
+            try:
+                target.ForegroundPatternColor = DB.Color(int(r), int(g), int(b))
+            except Exception:
+                pass
+            try:
+                target.IsMasking = False
+            except Exception:
+                pass
+            return target.Id
+
+        def _fill_rect(x1, y1, x2, y2, frt_id):
+            if abs(x2 - x1) < 1.2 or abs(y2 - y1) < 1.2:
+                return None
+            cl = DB.CurveLoop()
+            p1, p2, p3, p4 = _pt(x1, y1), _pt(x2, y1), _pt(x2, y2), _pt(x1, y2)
+            cl.Append(DB.Line.CreateBound(p1, p2))
+            cl.Append(DB.Line.CreateBound(p2, p3))
+            cl.Append(DB.Line.CreateBound(p3, p4))
+            cl.Append(DB.Line.CreateBound(p4, p1))
+            loops = List[DB.CurveLoop]()
+            loops.Add(cl)
+            fr = DB.FilledRegion.Create(doc, frt_id, vista.Id, loops)
+            if inv_ls_id is not None:
+                try:
+                    fr.SetLineStyleId(inv_ls_id)
+                except Exception:
+                    pass
+            return fr
+
+        def _dashed_pattern(name=u'PFV_Tracejado', dash_mm=4.5, gap_mm=2.5):
+            for lp in DB.FilteredElementCollector(doc).OfClass(DB.LinePatternElement):
+                if to_text(lp.Name) == name:
+                    return lp.Id
+            try:
+                lp = DB.LinePattern(name)
+                segs = List[DB.LinePatternSegment]()
+                segs.Add(DB.LinePatternSegment(DB.LinePatternSegmentType.Dash, _mm(dash_mm)))
+                segs.Add(DB.LinePatternSegment(DB.LinePatternSegmentType.Space, _mm(gap_mm)))
+                lp.SetSegments(segs)
+                return DB.LinePatternElement.Create(doc, lp).Id
+            except Exception:
+                return None
+
+        def _line_style(name, r, g, b, weight=2, lp_id=None):
+            lines_cat = doc.Settings.Categories.get_Item(DB.BuiltInCategory.OST_Lines)
+            subcats = lines_cat.SubCategories
+            if subcats.Contains(name):
+                sub = subcats.get_Item(name)
+            else:
+                sub = doc.Settings.Categories.NewSubcategory(lines_cat, name)
+            sub.LineColor = DB.Color(int(r), int(g), int(b))
+            sub.SetLineWeight(int(weight), DB.GraphicsStyleType.Projection)
+            if lp_id is not None:
+                try:
+                    sub.SetLinePatternId(lp_id, DB.GraphicsStyleType.Projection)
+                except Exception:
+                    pass
+            return sub.GetGraphicsStyle(DB.GraphicsStyleType.Projection)
+
+        def _text_type(name, size_mm, bold=False):
+            all_tt = list(DB.FilteredElementCollector(doc).OfClass(DB.TextNoteType))
+            target = None
+            for tt in all_tt:
+                p_n = tt.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM)
+                if p_n is not None and to_text(p_n.AsString()) == name:
+                    target = tt
+                    break
+            if target is None:
+                target = all_tt[0].Duplicate(name)
+            for bip, val in (
+                (DB.BuiltInParameter.TEXT_SIZE, _mm(size_mm)),
+                (DB.BuiltInParameter.TEXT_BACKGROUND, 1),
+                (DB.BuiltInParameter.TEXT_STYLE_BOLD, 1 if bold else 0),
+                (DB.BuiltInParameter.TEXT_WIDTH_SCALE, 1.0),
+                (DB.BuiltInParameter.TEXT_FONT, 'Arial'),
+            ):
+                p = target.get_Parameter(bip)
+                if p is not None and not p.IsReadOnly:
+                    p.Set(val)
+            return target.Id
+
+        lp_dash = _dashed_pattern()
+        fr_solo_sup = _fill_type(u'Poco_Solo_Superior', 232, 218, 195)
+        fr_solo_inf = _fill_type(u'Poco_Solo_Inferior', 215, 198, 174)
+        fr_grama = _fill_type(u'Poco_Grama', 118, 172, 92)
+        fr_concreto = _fill_type(u'Poco_Laje_Concreto', 190, 194, 198)
+        fr_revest = _fill_type(u'Poco_Revestimento_PVC', 160, 175, 190)
+        fr_agua_var = _fill_type(u'Poco_Agua_Rebaixamento', 215, 238, 252)
+        fr_agua_perm = _fill_type(u'Poco_Agua_Permanente', 165, 215, 245)
+        fr_inox = _fill_type(u'Poco_Bomba_Inox', 185, 192, 200)
+        fr_crivo = _fill_type(u'Poco_Bomba_Crivo', 95, 105, 118)
+        fr_eletrodo = _fill_type(u'Poco_Eletrodo_Sonda', 230, 125, 20)
+        fr_tubo_ed = _fill_type(u'Poco_Tubo_Edutor', 45, 110, 195)
+
+        ls_contorno = _line_style(u'Poco_Contorno', 45, 45, 45, weight=2)
+        ls_fino = _line_style(u'Poco_Fino', 95, 95, 95, weight=1)
+        ls_agua = _line_style(u'Poco_Nivel_Agua', 0, 130, 205, weight=2, lp_id=lp_dash)
+        ls_cabo_bomba = _line_style(u'Poco_Cabo_Forca', 30, 30, 30, weight=2)
+        ls_el_ne = _line_style(u'Poco_Cabo_NE', 220, 95, 20, weight=2)
+        ls_el_nd = _line_style(u'Poco_Cabo_ND', 190, 60, 20, weight=2)
+        ls_el_ref = _line_style(u'Poco_Cabo_REF', 120, 65, 165, weight=2)
+
+        tt_tit = _text_type(u'Poco_Titulo_4.4mm', 4.4, bold=True)
+        tt_txt = _text_type(u'Poco_Texto_3.2mm', 3.2, bold=False)
+        tt_rod = _text_type(u'Poco_Rodape_2.8mm', 2.8, bold=False)
+
+        def _opts(tt_id, align):
+            o = DB.TextNoteOptions(tt_id)
+            o.HorizontalAlignment = align
+            return o
+
+        opts_tit = _opts(tt_tit, DB.HorizontalTextAlignment.Center)
+        opts_l = _opts(tt_txt, DB.HorizontalTextAlignment.Left)
+        opts_r = _opts(tt_txt, DB.HorizontalTextAlignment.Right)
+        opts_c = _opts(tt_rod, DB.HorizontalTextAlignment.Center)
+
+        tem_niveis = (ne_m is not None and nd_m is not None and nd_m > ne_m and ne_m > 0)
+        p_bomba_eff = pbomba_m if (pbomba_m is not None and pbomba_m > 0) else ((nd_m + 10.0) if tem_niveis else 50.0)
+        p_ref_m = min(p_bomba_eff, nd_m + 10.0) if tem_niveis else None
+        p_fundo_m = max(p_bomba_eff, p_ref_m if p_ref_m else p_bomba_eff) + 12.0
+
+        w_int = 32.0
+        t_wall = 3.0
+        x_il, x_ir = -w_int / 2.0, w_int / 2.0
+        x_ol, x_or = x_il - t_wall, x_ir + t_wall
+        x_soil_l, x_soil_r = -42.0, 42.0
+        y_solo = 0.0
+        h_poco = 200.0
+        y_fundo = -h_poco
+
+        def _depth_y(dm):
+            return y_solo - (float(dm) / float(p_fundo_m)) * h_poco
+
+        y_bomba = _depth_y(p_bomba_eff)
+        y_ne = _depth_y(ne_m) if tem_niveis else _depth_y(p_bomba_eff * 0.45)
+        y_nd = _depth_y(nd_m) if tem_niveis else None
+        y_ref = _depth_y(p_ref_m) if p_ref_m is not None else None
+
+        # 1. Camadas de solo + grama + laje sanitaria
+        _fill_rect(x_soil_l, y_ne, x_ol, y_solo - 2.5, fr_solo_sup)
+        _fill_rect(x_or, y_ne, x_soil_r, y_solo - 2.5, fr_solo_sup)
+        _fill_rect(x_soil_l, y_fundo - 8.0, x_ol, y_ne, fr_solo_inf)
+        _fill_rect(x_or, y_fundo - 8.0, x_soil_r, y_ne, fr_solo_inf)
+        _fill_rect(x_ol, y_fundo - 8.0, x_or, y_fundo, fr_solo_inf)
+        _fill_rect(x_soil_l, y_solo - 2.5, -26.0, y_solo, fr_grama)
+        _fill_rect(26.0, y_solo - 2.5, x_soil_r, y_solo, fr_grama)
+
+        _fill_rect(-26.0, y_solo - 5.0, x_ol, y_solo + 2.0, fr_concreto)
+        _fill_rect(x_or, y_solo - 5.0, 26.0, y_solo + 2.0, fr_concreto)
+        _draw_rect(-26.0, y_solo - 5.0, 26.0, y_solo + 2.0, ls_contorno)
+
+        # 2. Coluna d'agua interna (se NE e ND definidos)
+        if tem_niveis:
+            _fill_rect(x_il, y_nd, x_ir, y_ne, fr_agua_var)
+            _fill_rect(x_il, y_fundo, x_ir, y_nd, fr_agua_perm)
+
+        # 3. Tubo de revestimento + filtro inferior + tampa metalica
+        _fill_rect(x_ol, y_fundo, x_il, y_solo + 4.0, fr_revest)
+        _fill_rect(x_ir, y_fundo, x_or, y_solo + 4.0, fr_revest)
+        _draw_rect(x_ol, y_fundo, x_il, y_solo + 4.0, ls_contorno)
+        _draw_rect(x_ir, y_fundo, x_or, y_solo + 4.0, ls_contorno)
+        _draw_line(x_ol, y_fundo, x_or, y_fundo, ls_contorno)
+
+        y_flt = y_fundo + 6.0
+        while y_flt < y_bomba + 12.0:
+            _draw_line(x_ol, y_flt, x_il, y_flt, ls_fino)
+            _draw_line(x_ir, y_flt, x_or, y_flt, ls_fino)
+            y_flt += 4.0
+
+        _fill_rect(x_ol - 2.0, y_solo + 4.0, x_or + 2.0, y_solo + 7.5, fr_inox)
+        _draw_rect(x_ol - 2.0, y_solo + 4.0, x_or + 2.0, y_solo + 7.5, ls_contorno)
+
+        # 4. Edutora + cavalete de superficie + manometro + registro
+        x_ed_l, x_ed_r = -5.5, -1.5
+        y_b_top = y_bomba + 11.0
+        y_b_bot = y_bomba - 11.0
+        _fill_rect(x_ed_l, y_b_top, x_ed_r, y_solo + 16.0, fr_tubo_ed)
+        _draw_rect(x_ed_l, y_b_top, x_ed_r, y_solo + 16.0, ls_contorno)
+        _fill_rect(-38.0, y_solo + 12.0, x_ed_l, y_solo + 16.0, fr_tubo_ed)
+        _draw_rect(-38.0, y_solo + 12.0, x_ed_l, y_solo + 16.0, ls_contorno)
+
+        _draw_line(-14.0, y_solo + 16.0, -14.0, y_solo + 19.0, ls_contorno)
+        _draw_circle(-14.0, y_solo + 22.0, 3.0, ls_contorno)
+        _draw_line(-14.0, y_solo + 22.0, -12.0, y_solo + 23.5, ls_contorno)
+
+        _draw_line(-28.0, y_solo + 11.0, -22.0, y_solo + 17.0, ls_contorno)
+        _draw_line(-28.0, y_solo + 17.0, -22.0, y_solo + 11.0, ls_contorno)
+        _draw_line(-28.0, y_solo + 11.0, -28.0, y_solo + 17.0, ls_contorno)
+        _draw_line(-22.0, y_solo + 11.0, -22.0, y_solo + 17.0, ls_contorno)
+
+        # 5. Bomba submersa realista + cabo de forca com abracadeiras
+        _fill_rect(-8.5, y_b_bot, 1.5, y_b_top, fr_inox)
+        _draw_rect(-8.5, y_b_bot, 1.5, y_b_top, ls_contorno)
+        _draw_line(-8.5, y_b_top - 2.5, 1.5, y_b_top - 2.5, ls_contorno)
+        _fill_rect(-8.5, y_bomba - 2.5, 1.5, y_bomba + 2.5, fr_crivo)
+        _draw_rect(-8.5, y_bomba - 2.5, 1.5, y_bomba + 2.5, ls_contorno)
+        _draw_line(-8.5, y_b_bot + 3.0, 1.5, y_b_bot + 3.0, ls_contorno)
+
+        _draw_line(-7.2, y_b_top, -7.2, y_solo + 7.5, ls_cabo_bomba)
+        y_clamp = y_b_top + 14.0
+        while y_clamp < y_solo - 6.0:
+            _draw_line(-7.8, y_clamp, -1.0, y_clamp, ls_cabo_bomba)
+            y_clamp += 18.0
+
+        align_texts = []
+
+        # 6. Niveis d'agua NE e ND + cotas a esquerda
+        if tem_niveis:
+            for y_lvl, lbl_lvl in (
+                (y_ne, u'NE = {} m'.format(_fmt_num_perfil(ne_m))),
+                (y_nd, u'ND = {} m'.format(_fmt_num_perfil(nd_m))),
+            ):
+                _draw_line(x_il, y_lvl, x_ir, y_lvl, ls_agua)
+                _draw_line(x_ol, y_lvl, x_soil_l - 8.0, y_lvl, ls_fino)
+                tx = x_ol - 12.0
+                _draw_line(tx - 2.5, y_lvl + 3.5, tx + 2.5, y_lvl + 3.5, ls_agua)
+                _draw_line(tx - 2.5, y_lvl + 3.5, tx, y_lvl, ls_agua)
+                _draw_line(tx + 2.5, y_lvl + 3.5, tx, y_lvl, ls_agua)
+                tn = DB.TextNote.Create(doc, vista.Id, _pt(x_soil_l - 10.0, y_lvl), lbl_lvl, opts_r)
+                align_texts.append((tn, y_lvl))
+
+        _draw_line(-8.5, y_bomba, x_soil_l - 8.0, y_bomba, ls_fino)
+        b_info = []
+        if modelo_bomba:
+            b_info.append(modelo_bomba)
+        if pot_cv:
+            b_info.append(u'{} CV'.format(pot_cv) if u'cv' not in to_text(pot_cv).lower() else pot_cv)
+        lbl_bomba_txt = u'BOMBA SUBMERSA = {} m'.format(_fmt_num_perfil(p_bomba_eff))
+        if b_info:
+            lbl_bomba_txt += u'\n' + u' • '.join(b_info)
+        tn_b = DB.TextNote.Create(doc, vista.Id, _pt(x_soil_l - 10.0, y_bomba), lbl_bomba_txt, opts_r)
+        try:
+            ft_b = tn_b.GetFormattedText()
+            l0 = ft_b.GetPlainText().splitlines()[0]
+            if l0:
+                ft_b.SetBoldStatus(DB.TextRange(0, len(l0)), True)
+                tn_b.SetFormattedText(ft_b)
+        except Exception:
+            pass
+        align_texts.append((tn_b, y_bomba))
+
+        _draw_line(x_soil_l, y_solo, x_soil_l - 8.0, y_solo, ls_fino)
+        tn_0 = DB.TextNote.Create(doc, vista.Id, _pt(x_soil_l - 10.0, y_solo), u'0,0 m (Terreno)', opts_r)
+        align_texts.append((tn_0, y_solo))
+
+        # 7. Eletrodos de nivel (somente quando incluir_eletrodos=True)
+        if incluir_eletrodos and tem_niveis:
+            _fill_rect(3.0, y_solo + 7.5, 15.0, y_solo + 11.0, fr_concreto)
+            _draw_rect(3.0, y_solo + 7.5, 15.0, y_solo + 11.0, ls_contorno)
+            _draw_line(15.0, y_solo + 9.2, 30.0, y_solo + 9.2, ls_el_ne)
+            tn_qcb = DB.TextNote.Create(doc, vista.Id, _pt(32.0, y_solo + 9.2), u'Para QCB / Inversor', opts_l)
+            align_texts.append((tn_qcb, y_solo + 9.2))
+
+            eletrodos = [
+                (5.5, y_ne, ls_el_ne, u'ELETRODO NE (MÁX.) — {} m'.format(_fmt_num_perfil(ne_m))),
+                (9.5, y_nd, ls_el_nd, u'ELETRODO ND (MÍN.) — {} m'.format(_fmt_num_perfil(nd_m))),
+                (13.5, y_ref, ls_el_ref, u'ELETRODO REF — {} m'.format(_fmt_num_perfil(p_ref_m))),
+            ]
+            for xe, ye, ls_el, lbl_el in eletrodos:
+                _draw_line(xe, y_solo + 7.5, xe, ye + 2.8, ls_el)
+                _fill_rect(xe - 1.1, ye - 2.8, xe + 1.1, ye + 2.8, fr_eletrodo)
+                _draw_rect(xe - 1.1, ye - 2.8, xe + 1.1, ye + 2.8, ls_contorno)
+                _draw_line(xe - 1.1, ye + 1.2, xe + 1.1, ye + 1.2, ls_contorno)
+                _draw_line(xe + 1.1, ye, x_soil_r + 10.0, ye, ls_fino)
+                tn_e = DB.TextNote.Create(doc, vista.Id, _pt(x_soil_r + 12.0, ye), lbl_el, opts_l)
+                try:
+                    ft_e = tn_e.GetFormattedText()
+                    le0 = ft_e.GetPlainText().splitlines()[0]
+                    if le0:
+                        ft_e.SetBoldStatus(DB.TextRange(0, len(le0)), True)
+                        tn_e.SetFormattedText(ft_e)
+                except Exception:
+                    pass
+                align_texts.append((tn_e, ye))
+
+        tn_ad = DB.TextNote.Create(doc, vista.Id, _pt(-40.0, y_solo + 14.0), u'Adutora', opts_r)
+        align_texts.append((tn_ad, y_solo + 14.0))
+
+        DB.TextNote.Create(doc, vista.Id, _pt(0.0, y_solo + 34.0), u'PERFIL ESQUEMÁTICO DO POÇO', opts_tit)
+
+        rodape_partes = []
+        if vazao_m3h:
+            rodape_partes.append(u'Q = {} m³/h'.format(_fmt_num_perfil(vazao_m3h)))
+        if amt_mca:
+            rodape_partes.append(u'AMT = {} mca'.format(_fmt_num_perfil(amt_mca)))
+        if incluir_eletrodos and tem_niveis:
+            rodape_partes.append(u'Cabos dos eletrodos: 3×2,5 mm² HEPR/EPR 0,6/1 kV')
+        else:
+            rodape_partes.append(u'Sem sensores de nível')
+        rodape_partes.append(u'(sem escala)')
+        DB.TextNote.Create(doc, vista.Id, _pt(0.0, y_fundo - 14.0), u' | '.join(rodape_partes), opts_c)
+
+        doc.Regenerate()
+        for tn_item, target_y in align_texts:
+            bb = tn_item.get_BoundingBox(vista)
+            if bb is not None:
+                dy = target_y - ((bb.Min.Y / _mm(1.0)) + (bb.Max.Y / _mm(1.0))) / 2.0
+                DB.ElementTransformUtils.MoveElement(doc, tn_item.Id, DB.XYZ(0.0, _mm(dy), 0.0))
+
+        if t.Commit() != DB.TransactionStatus.Committed:
+            raise Exception(u'O Revit não confirmou a geração do Perfil do Poço.')
+    except Exception:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        raise
+
+    return vista, criada_agora, sorted(set(avisos.avisos))
+
+
+def gerar_ficha_tecnica_inversor(nome_bomba, blocos_ficha):
+    """Cria ou atualiza uma Vista de Desenho (1:1) com a Ficha Técnica do Sistema FV em blocos empilhados."""
+    def _mm(val):
+        return DB.UnitUtils.ConvertToInternalUnits(float(val), DB.UnitTypeId.Millimeters)
+
+    def _pt(x, y):
+        return DB.XYZ(_mm(x), _mm(y), 0.0)
+
+    nome_vista = u'Ficha Técnica FV - {}'.format(_sanitizar_nome_vista(nome_bomba))
+
+    vista = None
+    criada_agora = False
+    for vd in DB.FilteredElementCollector(doc).OfClass(DB.ViewDrafting):
+        try:
+            if not vd.IsTemplate and to_text(vd.Name).strip().lower() == nome_vista.lower():
+                vista = vd
+                break
+        except Exception:
+            pass
+
+    t, avisos = transacao(u'{} - Ficha Técnica FV'.format(NOME_FERRAMENTA))
+    t.Start()
+    try:
+        if vista is None:
+            vft_id = None
+            for vft in DB.FilteredElementCollector(doc).OfClass(DB.ViewFamilyType):
+                if vft.ViewFamily == DB.ViewFamily.Drafting:
+                    vft_id = vft.Id
+                    break
+            if vft_id is None:
+                raise Exception(u'Nenhum tipo de Vista de Desenho (Drafting View) encontrado no projeto.')
+            vista = DB.ViewDrafting.Create(doc, vft_id)
+            vista.Name = nome_vista
+            criada_agora = True
+        else:
+            for cls in (DB.TextNote, DB.FilledRegion, DB.CurveElement):
+                for el_old in list(DB.FilteredElementCollector(doc, vista.Id).OfClass(cls)):
+                    try:
+                        doc.Delete(el_old.Id)
+                    except Exception:
+                        pass
+
+        try:
+            vista.Scale = 1
+        except Exception:
+            pass
+
+        def _line_style(name, r, g, b, weight=1):
+            lines_cat = doc.Settings.Categories.get_Item(DB.BuiltInCategory.OST_Lines)
+            sub = None
+            for sc in lines_cat.SubCategories:
+                if sc.Name == name:
+                    sub = sc
+                    break
+            if sub is None:
+                sub = doc.Settings.Categories.NewSubcategory(lines_cat, name)
+            sub.LineColor = DB.Color(int(r), int(g), int(b))
+            sub.SetLineWeight(int(weight), DB.GraphicsStyleType.Projection)
+            return sub.GetGraphicsStyle(DB.GraphicsStyleType.Projection)
+
+        def _text_type(name, size_mm, bold=False):
+            all_tt = list(DB.FilteredElementCollector(doc).OfClass(DB.TextNoteType))
+            target = None
+            for tt in all_tt:
+                p_n = tt.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM)
+                if p_n is not None and to_text(p_n.AsString()) == name:
+                    target = tt
+                    break
+            if target is None:
+                target = all_tt[0].Duplicate(name)
+            for bip, val in (
+                (DB.BuiltInParameter.TEXT_SIZE, _mm(size_mm)),
+                (DB.BuiltInParameter.TEXT_BACKGROUND, 1),
+                (DB.BuiltInParameter.TEXT_STYLE_BOLD, 1 if bold else 0),
+                (DB.BuiltInParameter.TEXT_WIDTH_SCALE, 1.0),
+                (DB.BuiltInParameter.TEXT_FONT, 'Arial'),
+            ):
+                p = target.get_Parameter(bip)
+                if p is not None and not p.IsReadOnly:
+                    try:
+                        p.Set(val)
+                    except Exception:
+                        pass
+            return target.Id
+
+        def _draw_line(x1, y1, x2, y2, ls=None):
+            dc = doc.Create.NewDetailCurve(vista, DB.Line.CreateBound(_pt(x1, y1), _pt(x2, y2)))
+            if ls is not None:
+                dc.LineStyle = ls
+            return dc
+
+        ls_grade = _line_style(u'PhaseBIM_Ficha_Grade', 140, 145, 155, weight=1)
+        tt_hdr = _text_type(u'PhaseBIM_Ficha_Cab', 2.3, bold=True)
+        tt_cel = _text_type(u'PhaseBIM_Ficha_Cel', 2.1, bold=False)
+
+        opts_h_c = DB.TextNoteOptions(tt_hdr)
+        opts_h_c.HorizontalAlignment = DB.HorizontalTextAlignment.Center
+        opts_l = DB.TextNoteOptions(tt_cel)
+        opts_l.HorizontalAlignment = DB.HorizontalTextAlignment.Left
+        opts_c = DB.TextNoteOptions(tt_cel)
+        opts_c.HorizontalAlignment = DB.HorizontalTextAlignment.Center
+
+        col1_w = 114.0
+        col2_w = 42.0
+        total_w = col1_w + col2_w
+        row_h = 6.2
+        hdr_h = 6.8
+        gap_blocos = 5.0
+
+        y_cur = 0.0
+        for bloco in blocos_ficha:
+            y_bloco_top = y_cur
+            # Linha superior do bloco
+            _draw_line(0.0, y_cur, total_w, y_cur, ls_grade)
+
+            # Cabeçalho mesclado centralizado em negrito
+            DB.TextNote.Create(
+                doc, vista.Id, _pt(total_w / 2.0, y_cur - 1.7),
+                to_text(bloco['titulo']).upper(),
+                opts_h_c
+            )
+            y_cur -= hdr_h
+            _draw_line(0.0, y_cur, total_w, y_cur, ls_grade)
+
+            # Linhas de dados
+            for carac, info in bloco['linhas']:
+                y_row_top = y_cur
+                y_row_bot = y_cur - row_h
+                DB.TextNote.Create(doc, vista.Id, _pt(2.4, y_row_top - 1.5), to_text(carac), opts_l)
+                if info is not None:
+                    DB.TextNote.Create(doc, vista.Id, _pt(col1_w + col2_w / 2.0, y_row_top - 1.5), to_text(info), opts_c)
+                    _draw_line(col1_w, y_row_top, col1_w, y_row_bot, ls_grade)
+                _draw_line(0.0, y_row_bot, total_w, y_row_bot, ls_grade)
+                y_cur = y_row_bot
+
+            # Rodapé mesclado (modelo / equivalente técnico)
+            rodape = to_text(bloco.get('rodape') or u'').strip()
+            if rodape:
+                y_rod_bot = y_cur - row_h
+                DB.TextNote.Create(doc, vista.Id, _pt(2.4, y_cur - 1.5), rodape.upper(), opts_l)
+                _draw_line(0.0, y_rod_bot, total_w, y_rod_bot, ls_grade)
+                y_cur = y_rod_bot
+
+            # Bordas laterais do bloco
+            _draw_line(0.0, y_bloco_top, 0.0, y_cur, ls_grade)
+            _draw_line(total_w, y_bloco_top, total_w, y_cur, ls_grade)
+            y_cur -= gap_blocos
+
+        doc.Regenerate()
+        if t.Commit() != DB.TransactionStatus.Committed:
+            raise Exception(u'O Revit não confirmou a criação da Ficha Técnica.')
+    except Exception:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        raise
+
+    return vista, criada_agora, sorted(set(avisos.avisos))
+
+
+# ==========================================================================
 # 5. JANELA: MONTAGEM E DESTINO DA GRAVAÇÃO
 # ==========================================================================
 class Janela(forms.WPFWindow):
 
-    def __init__(self, bombas, inicial, json_dados=None, usar_rede=True, resultado_inicial=None):
+    def __init__(self, bombas, inicial, json_dados=None, usar_rede=True, resultado_inicial=None,
+                 selecionar_quadro_id=None, selecionar_qpbb_id=None):
         forms.WPFWindow.__init__(self, XAML_FILE)
         self.rotulos = [b[0] for b in bombas]
         self.bombas = [b[1] for b in bombas]
@@ -2137,6 +3097,11 @@ class Janela(forms.WPFWindow):
         self.tabela_criada = None
         self.abrir_tabela_ao_fechar = None
         self.pedir_eletrodutos = False
+        self.pedir_lancar_quadro = False
+        self.pedir_lancar_quadro_tipo = None
+        self._quadros_json_itens = []
+        self._qpbb_json_item = None
+        self._selecionar_qpbb_id_inicial = selecionar_qpbb_id
         self.gerado_bomba = None
         self.gerado_quadro = None
         self._cabo_json = None
@@ -2152,7 +3117,7 @@ class Janela(forms.WPFWindow):
         self.rotulos_base = list(self.rotulos)
         self.atualizar_lista_bombas(selecionar_indice=inicial)
         self.definir_bomba(inicial)
-        self.carregar_quadros()
+        self.carregar_quadros(selecionar_id=selecionar_quadro_id, selecionar_qpbb_id=selecionar_qpbb_id)
         self.carregar_inversores()
         self.carregar_campos_eletrodos(carregar_qcb=True)
         self.atualizar_status_sensores()
@@ -2174,7 +3139,15 @@ class Janela(forms.WPFWindow):
         self.TxtBombaNovo.TextChanged += lambda s, e: self.atualizar_destaque_cards()
         self.TxtQuadroNovo.TextChanged += lambda s, e: self.atualizar_destaque_cards()
         self.CmbQuadros.SelectionChanged += lambda s, e: self.atualizar_quadro()
-        self.CmbInversores.SelectionChanged += lambda s, e: self.atualizar_inversor()
+        self.CmbInversorFabricante.SelectionChanged += lambda s, e: self.atualizar_inversor()
+        self.CmbInversores.SelectionChanged += self.inversor_selecao_mudou
+        if hasattr(self, 'CmbInversorDeye'):
+            self.CmbInversorDeye.ItemsSource = [
+                u'{} ({} kW • {})'.format(d['modelo'], d['pot_kw'], d['rede_ca'])
+                for d in CATALOGO_DEYE_HIBRIDO
+            ]
+            self.CmbInversorDeye.SelectedIndex = 9  # SUN-8K-SG05LP3-EU-SM2
+            self.CmbInversorDeye.SelectionChanged += lambda s, e: self.atualizar_inversor()
         self.TxtCorrenteInversor.TextChanged += lambda s, e: self.atualizar_inversor()
         self.BtnZoomBomba.Click += lambda s, e: self.zoom_elemento(self.element, u'bomba')
         self.BtnZoomQuadro.Click += lambda s, e: self.zoom_elemento(self.quadro_atual(), u'quadro')
@@ -2183,8 +3156,28 @@ class Janela(forms.WPFWindow):
         self.BtnGravarBomba.Click += lambda s, e: self.executar(['bomba'])
         self.BtnGravarQuadro.Click += lambda s, e: self.executar(['quadro'])
         self.BtnGravarInversor.Click += lambda s, e: self.executar(['inversor'])
+        if hasattr(self, 'BtnCriarFichaInversor'):
+            self.BtnCriarFichaInversor.Click += self.criar_ficha_inversor_click
         self.BtnLancarSensores.Click += self.lancar_sensores_click
         self.BtnRemoverSensores.Click += self.remover_sensores_click
+        if hasattr(self, 'BtnAplicarDimQuadro'):
+            self.BtnAplicarDimQuadro.Click += self.aplicar_dim_quadro_click
+        if hasattr(self, 'BtnLancarQuadro'):
+            self.BtnLancarQuadro.Click += self.lancar_quadro_click
+        if hasattr(self, 'CmbQuadroJsonAlvo'):
+            self.CmbQuadroJsonAlvo.SelectionChanged += lambda s, e: self._quadro_json_alvo_mudou()
+        if hasattr(self, 'CmbQpbb'):
+            self.CmbQpbb.SelectionChanged += lambda s, e: self.atualizar_qpbb()
+        if hasattr(self, 'BtnZoomQpbb'):
+            self.BtnZoomQpbb.Click += lambda s, e: self.zoom_elemento(self.qpbb_atual(), u'QPBB')
+        if hasattr(self, 'BtnAplicarDimQpbb'):
+            self.BtnAplicarDimQpbb.Click += self.aplicar_dim_qpbb_click
+        if hasattr(self, 'BtnLancarQpbb'):
+            self.BtnLancarQpbb.Click += self.lancar_qpbb_click
+        if hasattr(self, 'BtnGravarQpbb'):
+            self.BtnGravarQpbb.Click += self.gravar_qpbb_click
+        if hasattr(self, 'TxtQpbbNovo'):
+            self.TxtQpbbNovo.TextChanged += lambda s, e: self.atualizar_status_aba_qpbb()
         self.BtnLancarCaboEletroduto.Click += self.lancar_cabo_eletroduto_click
         self.BtnGravarTodos.Click += self.fazer_selecionados
         self.BtnImportarJson.Click += self.importar_json
@@ -2194,6 +3187,7 @@ class Janela(forms.WPFWindow):
         self.TxtEletrodoPND.TextChanged += self.eletrodo_dado_mudou
         self.BtnGravarEletrodos.Click += self.gravar_eletrodos
         self.BtnZerarEletrodos.Click += self.zerar_eletrodos
+        self.BtnGerarPerfilPoco.Click += self.gerar_perfil_poco_click
         self.BtnCriarTabelaEletrodos.Click += self.criar_tabela_eletrodos
         self.BtnResultadoAbrirTabela.Click += self.abrir_tabela_resultado
         self.BtnResultadoOk.Click += lambda s, e: self.fechar_resultado()
@@ -2347,7 +3341,7 @@ class Janela(forms.WPFWindow):
     def importar_json(self, sender, e):
         caminho = forms.pick_file(
             file_ext='json',
-            title=u'Importar JSON da Bomba (Phase-Pump)',
+            title=u'Importar JSON (Phase-Pump ou Phase-Solar)',
         )
         if not caminho:
             return
@@ -2360,12 +3354,21 @@ class Janela(forms.WPFWindow):
         self._aplicar_json_dados(dados, silencioso=False)
 
     def _aplicar_json_dados(self, dados, silencioso=False):
-        proj = dados.get('projeto') or {}
+        proj = dados.get('projeto') or dados.get('poco') or {}
         cargas = dados.get('cargas') or []
-        carga = cargas[0] if cargas else (dados if isinstance(dados, dict) and 'potenciaHP' in dados else {})
-        if not proj and not carga:
+        bomba_solar = dados.get('bomba') or {}
+        if cargas:
+            carga = cargas[0]
+        elif isinstance(bomba_solar, dict) and bomba_solar:
+            carga = bomba_solar
+        elif isinstance(dados, dict) and 'potenciaHP' in dados:
+            carga = dados
+        else:
+            carga = {}
+        inv_json = dados.get('inversor') or {}
+        if not proj and not carga and not inv_json:
             if not silencioso:
-                forms.alert(u'Arquivo JSON sem dados válidos de bomba.', title=u'Aviso')
+                forms.alert(u'Arquivo JSON sem dados válidos de bomba ou inversor.', title=u'Aviso')
             return
 
         self._ultimo_json_dados = dados
@@ -2405,7 +3408,7 @@ class Janela(forms.WPFWindow):
                 self.campos[chave].Text = txt
 
         # 3) Especificação da bomba (REF.: EBARA <modelo>)
-        modelo = carga.get('modelo_bomba') or u''
+        modelo = carga.get('modelo_bomba') or carga.get('modelo') or u''
         fab = carga.get('fabricante') or u'EBARA'
         if modelo:
             self.TxtBombaMarca.Text = u'REF.: {} {}'.format(fab, modelo).strip()
@@ -2420,7 +3423,10 @@ class Janela(forms.WPFWindow):
 
         # 5) Corrente Nominal -> campo Corrente (A) em Dados da Bomba + Inversor
         self._json_extras = {}
-        corr_txt = fmt_num_br(carga.get('correnteNominal'), 2)
+        corr_raw = carga.get('correnteNominal')
+        if corr_raw is None:
+            corr_raw = carga.get('correnteNominalA')
+        corr_txt = fmt_num_br(corr_raw, 2)
         if corr_txt is not None and 'Corrente' in self.campos and not self.campos['Corrente'].IsReadOnly:
             self.campos['Corrente'].Text = corr_txt
 
@@ -2455,16 +3461,34 @@ class Janela(forms.WPFWindow):
         self._cabo_json = extrair_cabo_json(dados, carga)
         self._atualizar_status_cabo_json()
 
-        # 7) Se a rede do JSON for Fotovoltaico / Solar / Inversor, seleciona Quadro Metálico (Inversor Solar)
+        # 6b) Dimensionamento de Quadros Metálicos (Drive Solar e/ou QPBB)
+        self._quadros_json_itens = extrair_quadros_json(dados)
+        self._atualizar_painel_quadro_json()
+
+        # 7) Só seleciona Quadro Metálico no QCB quando o inversor do JSON for Drive Solar (não Híbrido)
+        inv_json = dados.get('inversor') or {}
+        inv_tipo = to_text(inv_json.get('tipo') or u'').lower()
         rede_txt = to_text(proj.get('rede') or u'').lower()
         eh_solar_json = any(k in rede_txt for k in (u'fotovolta', u'solar', u'inversor'))
-        if eh_solar_json and hasattr(self, 'CmbQuadroMarca'):
-            self.selecionar_marca_quadro(u'Quadro Metálico (Inversor Solar)')
+        tem_qpbb = any(q.get('tipo') == 'qpbb' for q in (self._quadros_json_itens or []))
+        if hasattr(self, 'CmbQuadroMarca'):
+            if inv_tipo == 'drive-solar' or (eh_solar_json and not tem_qpbb):
+                self.selecionar_marca_quadro(u'Quadro Metálico (Inversor Solar)')
+            elif tem_qpbb and self._eh_quadro_inversor_selecionado():
+                self.CmbQuadroMarca.SelectedIndex = 0
 
         self.atualizar_campos()
         self.atualizar_previa_eletrodos()
         if corr_txt is not None and hasattr(self, 'TxtCorrenteInversor'):
             self.TxtCorrenteInversor.Text = corr_txt
+        inv_json = dados.get('inversor') or {}
+        inv_mod_json = to_text(inv_json.get('modelo') or u'').strip()
+        if inv_mod_json and hasattr(self, 'CmbInversorFabricante') and hasattr(self, 'CmbInversorDeye'):
+            for idx_d, d_item in enumerate(CATALOGO_DEYE_HIBRIDO):
+                if d_item['modelo'].lower() == inv_mod_json.lower():
+                    self.CmbInversorFabricante.SelectedIndex = 2
+                    self.CmbInversorDeye.SelectedIndex = idx_d
+                    break
         self.atualizar_inversor()
 
         if not silencioso and self.element is not None:
@@ -2474,6 +3498,9 @@ class Janela(forms.WPFWindow):
             return
 
         resumo = [u'Dados importados com sucesso!']
+        if inv_mod_json:
+            inv_fab_json = to_text(inv_json.get('fabricante') or u'').strip()
+            resumo.append(u'• Inversor: {} {}'.format(inv_fab_json, inv_mod_json).strip())
         if modelo:
             resumo.append(u'• Modelo: {} {}'.format(fab, modelo))
         if corr_txt is not None:
@@ -2491,8 +3518,206 @@ class Janela(forms.WPFWindow):
             if self._cabo_json['tipo']:
                 c_txt = u'{} ({})'.format(c_txt, self._cabo_json['tipo'])
             resumo.append(u'• Cabo dimensionado: {} (use "Lançar cabo no eletroduto")'.format(c_txt))
+        for qj in (getattr(self, '_quadros_json_itens', None) or []):
+            resumo.append(u'• {}'.format(qj['titulo']))
         resumo.append(u'\nConfira os campos e clique em "Gravar Todos" (ou "Gravar dados").')
         forms.alert(u'\n'.join(resumo), title=u'Importar JSON')
+
+    def _quadro_json_selecionado(self):
+        if getattr(self, 'pedir_lancar_quadro_tipo', None) == 'qpbb' and getattr(self, '_qpbb_json_item', None) is not None:
+            return self._qpbb_json_item
+        drive_itens = [it for it in (getattr(self, '_quadros_json_itens', None) or []) if it.get('tipo') == 'drive']
+        if not drive_itens or not hasattr(self, 'CmbQuadroJsonAlvo'):
+            return None
+        idx = self.CmbQuadroJsonAlvo.SelectedIndex
+        if 0 <= idx < len(drive_itens):
+            return drive_itens[idx]
+        return drive_itens[0]
+
+    def qpbb_atual(self):
+        if not getattr(self, 'quadros', None) or not hasattr(self, 'CmbQpbb'):
+            return None
+        idx = self.CmbQpbb.SelectedIndex
+        if 0 <= idx < len(self.quadros):
+            return self.quadros[idx]
+        return None
+
+    def atualizar_qpbb(self):
+        if not hasattr(self, 'TxtQpbbAtual') or not hasattr(self, 'TxtQpbbNovo'):
+            return
+        qpbb = self.qpbb_atual()
+        if qpbb is None:
+            self.TxtQpbbAtual.Text = SEM_VALOR
+        else:
+            p_desc, _ = localizar_descricao(qpbb, False)
+            if p_desc is None:
+                self.TxtQpbbAtual.Text = u'(parâmetro não existe)'
+            else:
+                self.TxtQpbbAtual.Text = to_text(p_desc.AsString()) or u'(vazio)'
+        item = getattr(self, '_qpbb_json_item', None)
+        if item is not None:
+            self.TxtQpbbNovo.Text = item['descricao']
+            if hasattr(self, 'TxtQpbbModelo') and not to_text(self.TxtQpbbModelo.Text).strip():
+                self.TxtQpbbModelo.Text = item.get('modelo') or u'QPBB - Quadro de Proteção CC'
+        self.atualizar_status_aba_qpbb()
+
+    def atualizar_status_aba_qpbb(self):
+        if not hasattr(self, 'TabQPBB') or not hasattr(self, 'TxtQpbbAtual') or not hasattr(self, 'TxtQpbbNovo'):
+            return
+        atual = to_text(self.TxtQpbbAtual.Text).strip()
+        novo = to_text(self.TxtQpbbNovo.Text).strip()
+        salvo = bool(novo) and atual == novo and atual not in (u'', u'(vazio)', u'(parâmetro não existe)', SEM_VALOR)
+        self.TabQPBB.Header = u'QPBB (Baterias) ✓' if salvo else u'QPBB (Baterias) ●'
+
+    def _atualizar_painel_quadro_json(self):
+        if not hasattr(self, 'BrdQuadroJsonDim'):
+            return
+        itens = getattr(self, '_quadros_json_itens', None) or []
+        drive_itens = [it for it in itens if it.get('tipo') == 'drive']
+        qpbb_itens = [it for it in itens if it.get('tipo') == 'qpbb']
+        tem_quadros = bool(getattr(self, 'quadros', None))
+
+        if drive_itens:
+            self.CmbQuadroJsonAlvo.ItemsSource = [it['titulo'] for it in drive_itens]
+            self.CmbQuadroJsonAlvo.SelectedIndex = 0
+            self.BtnAplicarDimQuadro.IsEnabled = tem_quadros
+            self.BrdQuadroJsonDim.Visibility = Visibility.Visible
+            self._quadro_json_alvo_mudou()
+        else:
+            self.BrdQuadroJsonDim.Visibility = Visibility.Collapsed
+
+        if qpbb_itens:
+            self._qpbb_json_item = qpbb_itens[0]
+            if hasattr(self, 'TabQPBB'):
+                self.TabQPBB.Visibility = Visibility.Visible
+            if hasattr(self, 'TxtGrpQuadroTitulo'):
+                self.TxtGrpQuadroTitulo.Text = u'Quadros (QCB / QPBB)'
+            if hasattr(self, 'TxtQpbbJsonDim'):
+                self.TxtQpbbJsonDim.Text = self._qpbb_json_item['titulo']
+            if hasattr(self, 'TxtQpbbModelo'):
+                self.TxtQpbbModelo.Text = self._qpbb_json_item.get('modelo') or u'QPBB - Quadro de Proteção CC'
+            if hasattr(self, 'BtnAplicarDimQpbb'):
+                self.BtnAplicarDimQpbb.IsEnabled = tem_quadros
+            if hasattr(self, 'BtnGravarQpbb'):
+                self.BtnGravarQpbb.IsEnabled = tem_quadros
+            self.atualizar_qpbb()
+            if getattr(self, '_selecionar_qpbb_id_inicial', None) is not None and hasattr(self, 'TabsQuadros'):
+                self.TabsQuadros.SelectedItem = self.TabQPBB
+        else:
+            self._qpbb_json_item = None
+            if hasattr(self, 'TabQPBB'):
+                self.TabQPBB.Visibility = Visibility.Collapsed
+            if hasattr(self, 'TxtGrpQuadroTitulo'):
+                self.TxtGrpQuadroTitulo.Text = u'Quadro de comando (QCB)'
+            if hasattr(self, 'TabsQuadros') and hasattr(self, 'TabQCB'):
+                self.TabsQuadros.SelectedItem = self.TabQCB
+
+    def _quadro_json_alvo_mudou(self):
+        alvo = self._quadro_json_selecionado()
+        if alvo is None:
+            return
+        self.BtnAplicarDimQuadro.IsEnabled = bool(getattr(self, 'quadros', None))
+        if alvo.get('tipo') == 'drive':
+            self.selecionar_marca_quadro(u'Quadro Metálico (Inversor Solar)')
+        self.gerar_textos()
+
+    def aplicar_dim_quadro_click(self, sender, e):
+        alvo = self._quadro_json_selecionado()
+        quadro = self.quadro_atual()
+        if alvo is None:
+            forms.alert(u'Importe um JSON com dimensões de quadro metálico primeiro.', title=u'Aviso')
+            return
+        if quadro is None:
+            forms.alert(u'Nenhum quadro selecionado. Use "Lançar quadro..." para inserir um novo.', title=u'Aviso')
+            return
+        try:
+            avisos = ajustar_dimensoes_quadro(
+                quadro, alvo['altura_mm'], alvo['largura_mm'], alvo['profundidade_mm'])
+        except Exception as ex:
+            forms.alert(u'Erro ao ajustar dimensões do quadro:\n{}'.format(erro_amigavel(ex)), title=u'Erro')
+            return
+        self.gerar_textos(forcar=True)
+        self.atualizar_quadro()
+        msg = u'Dimensões do quadro atualizadas para {} × {} × {} mm.'.format(
+            alvo['altura_mm'], alvo['largura_mm'], alvo['profundidade_mm'])
+        if avisos:
+            msg += u'\n\nAvisos do Revit:\n' + u'\n'.join(avisos)
+        forms.alert(msg, title=u'Quadro atualizado')
+
+    def aplicar_dim_qpbb_click(self, sender, e):
+        alvo = getattr(self, '_qpbb_json_item', None)
+        qpbb = self.qpbb_atual()
+        if alvo is None:
+            forms.alert(u'Importe um JSON híbrido com QPBB primeiro.', title=u'Aviso')
+            return
+        if qpbb is None:
+            forms.alert(u'Nenhum QPBB selecionado. Use "Lançar QPBB..." para inserir um novo.', title=u'Aviso')
+            return
+        desc = to_text(self.TxtQpbbNovo.Text).strip() or alvo['descricao']
+        mod = to_text(self.TxtQpbbModelo.Text).strip() or alvo.get('modelo')
+        try:
+            avisos = ajustar_dimensoes_quadro(
+                qpbb,
+                alvo['altura_mm'],
+                alvo['largura_mm'],
+                alvo['profundidade_mm'],
+                descricao=desc,
+                modelo=mod,
+            )
+        except Exception as ex:
+            forms.alert(u'Erro ao ajustar dimensões do QPBB:\n{}'.format(erro_amigavel(ex)), title=u'Erro')
+            return
+        self.atualizar_qpbb()
+        msg = u'QPBB atualizado para {} × {} × {} mm (dimensões, Descrição do Material e Modelo gravados).'.format(
+            alvo['altura_mm'], alvo['largura_mm'], alvo['profundidade_mm'])
+        if avisos:
+            msg += u'\n\nAvisos do Revit:\n' + u'\n'.join(avisos)
+        forms.alert(msg, title=u'QPBB atualizado')
+
+    def gravar_qpbb_click(self, sender, e):
+        qpbb = self.qpbb_atual()
+        if qpbb is None:
+            forms.alert(u'Nenhum QPBB selecionado.', title=u'Aviso')
+            return
+        desc = to_text(self.TxtQpbbNovo.Text).strip()
+        mod = to_text(self.TxtQpbbModelo.Text).strip()
+        if not desc:
+            forms.alert(u'Informe a descrição do QPBB antes de gravar.', title=u'Aviso')
+            return
+        try:
+            avisos = gravar_descricao(
+                qpbb,
+                desc,
+                False,
+                u'QPBB',
+                marca=mod or None,
+                usar_modelo=True,
+            )
+        except Exception as ex:
+            forms.alert(u'Erro ao gravar QPBB:\n{}'.format(erro_amigavel(ex)), title=u'Erro')
+            return
+        self.atualizar_qpbb()
+        msg = u'Descrição do Material e Modelo gravados no QPBB.'
+        if avisos:
+            msg += u'\n\nAvisos do Revit:\n' + u'\n'.join(avisos)
+        forms.alert(msg, title=u'QPBB gravado')
+
+    def lancar_quadro_click(self, sender, e):
+        alvo = self._quadro_json_selecionado()
+        if alvo is None:
+            forms.alert(u'Importe um JSON com dimensões de quadro metálico primeiro.', title=u'Aviso')
+            return
+        self.pedir_lancar_quadro_tipo = 'drive'
+        self.pedir_lancar_quadro = True
+        self.Close()
+
+    def lancar_qpbb_click(self, sender, e):
+        if getattr(self, '_qpbb_json_item', None) is None:
+            forms.alert(u'Importe um JSON híbrido com QPBB primeiro.', title=u'Aviso')
+            return
+        self.pedir_lancar_quadro_tipo = 'qpbb'
+        self.pedir_lancar_quadro = True
+        self.Close()
 
     def _atualizar_status_cabo_json(self):
         cabo = getattr(self, '_cabo_json', None)
@@ -2551,6 +3776,7 @@ class Janela(forms.WPFWindow):
             self.pintar(self.TxtFase, fase_vazia, self.motivo_bloqueio(self.info['Fase'][0]) is not None)
         self.BrdSemValor.Visibility = Visibility.Visible if algum else Visibility.Collapsed
         self.gerar_textos()
+        self.atualizar_inversor()
         quadro = self.quadro_atual()
         if quadro is not None:
             if not self._eh_quadro_inversor_selecionado():
@@ -2650,9 +3876,16 @@ class Janela(forms.WPFWindow):
         bomba = u'Motobomba Centrífuga Submersa, {}, {} V, {} CV, {} m³/h @ {} mca'.format(
             fase, tensao, potencia, vazao, mca)
 
+        alvo_json = self._quadro_json_selecionado() if hasattr(self, '_quadro_json_selecionado') else None
         if self._eh_quadro_inversor_selecionado():
             dims = self._dimensoes_quadro_mm(self.quadro_atual())
-            dim_txt = u'{} × {} × {}'.format(dims[0], dims[1], dims[2]) if dims else u'500 × 400 × 200'
+            if dims:
+                dim_txt = u'{} × {} × {}'.format(dims[0], dims[1], dims[2])
+            elif alvo_json is not None and alvo_json.get('tipo') == 'drive':
+                dim_txt = u'{} × {} × {}'.format(
+                    alvo_json['altura_mm'], alvo_json['largura_mm'], alvo_json['profundidade_mm'])
+            else:
+                dim_txt = u'500 × 400 × 200'
             quadro = (
                 u'Quadro de Comando para Inversor Solar, metálico, de sobrepor, '
                 u'dimensões mínimas de {} mm, grau de proteção IP54 ou superior, completo com placa de montagem'
@@ -2672,11 +3905,13 @@ class Janela(forms.WPFWindow):
         self.gerado_bomba = bomba
         self.gerado_quadro = quadro
 
-    def carregar_quadros(self):
+    def carregar_quadros(self, selecionar_id=None, selecionar_qpbb_id=None):
         lista = coletar_quadros_projeto()
         self.quadros = [q[1] for q in lista]
         self.quadros_nomes = [q[0] for q in lista]
         self.CmbQuadros.ItemsSource = self.quadros_nomes
+        if hasattr(self, 'CmbQpbb'):
+            self.CmbQpbb.ItemsSource = self.quadros_nomes
         if not lista:
             motivo = u'Nenhum quadro compatível no projeto.'
             for ctrl in (self.CmbQuadros, self.BtnZoomQuadro, self.TxtQuadroNovo,
@@ -2687,6 +3922,31 @@ class Janela(forms.WPFWindow):
             self.TxtQuadroAtual.Text = SEM_VALOR
             self.TxtQuadroDestino.Text = motivo
             return
+        for ctrl in (self.CmbQuadros, self.BtnZoomQuadro, self.TxtQuadroNovo,
+                     self.BtnGravarQuadro, self.CmbQuadroMarca, self.BtnGravarEletrodos):
+            ctrl.IsEnabled = True
+        self.BtnGravarTodos.Content = u'Gravar Todos (Dados + Bomba + Quadro)'
+
+        if hasattr(self, 'CmbQpbb'):
+            idx_qpbb = None
+            if selecionar_qpbb_id is not None:
+                for i, q in enumerate(self.quadros):
+                    if q.Id == selecionar_qpbb_id:
+                        idx_qpbb = i
+                        break
+            if idx_qpbb is None:
+                for i, nome_q in enumerate(self.quadros_nomes):
+                    if u'qpbb' in nome_q.lower():
+                        idx_qpbb = i
+                        break
+            self.CmbQpbb.SelectedIndex = idx_qpbb if idx_qpbb is not None else 0
+
+        if selecionar_id is not None:
+            for i, q in enumerate(self.quadros):
+                if q.Id == selecionar_id:
+                    self.CmbQuadros.SelectedIndex = i
+                    self.atualizar_quadro()
+                    return
         self._selecionar_quadro_para_bomba()
         self.atualizar_quadro()
 
@@ -2738,7 +3998,39 @@ class Janela(forms.WPFWindow):
                      self.TxtInversorModelo, self.BtnGravarInversor):
             ctrl.IsEnabled = True
         self.CmbInversores.SelectedIndex = 0
+        self._auto_fabricante_por_elemento(self.inversor_atual())
         self.atualizar_inversor()
+
+    def inversor_selecao_mudou(self, sender, e):
+        self._auto_fabricante_por_elemento(self.inversor_atual())
+        self.atualizar_inversor()
+
+    def _auto_fabricante_por_elemento(self, inv):
+        if inv is None or not hasattr(self, 'CmbInversorFabricante'):
+            return
+        nome = nome_elemento(inv).lower()
+        t_el = doc.GetElement(inv.GetTypeId())
+        fam = to_text(getattr(t_el, 'FamilyName', u'')).lower() if t_el else u''
+        tudo = u'{} {}'.format(nome, fam)
+        if u'deye' in tudo or u'híbrido' in tudo or u'hibrido' in tudo or u'sg05' in tudo or u'sg06' in tudo or u'sg01' in tudo:
+            self.CmbInversorFabricante.SelectedIndex = 2
+        elif u'invt' in tudo or u'gd100' in tudo:
+            self.CmbInversorFabricante.SelectedIndex = 1
+        elif u'weg' in tudo or u'cfw' in tudo:
+            self.CmbInversorFabricante.SelectedIndex = 0
+
+    def _fabricante_inversor_atual(self):
+        if not hasattr(self, 'CmbInversorFabricante'):
+            return u'WEG CFW500'
+        sel = self.CmbInversorFabricante.SelectedItem
+        return to_text(sel.Content if hasattr(sel, 'Content') else sel).strip() or u'WEG CFW500'
+
+    def _fases_saida_bomba(self):
+        raw = self.valor_campo('Fase')
+        fase = self.nome_fase(raw).lower()
+        if raw == u'1' or u'mono' in fase:
+            return 1
+        return 3
 
     def inversor_atual(self):
         if not getattr(self, 'inversores', None):
@@ -2754,6 +4046,62 @@ class Janela(forms.WPFWindow):
             self.mostrar_destino(inv, True, self.TxtInversorAtual, self.TxtInversorDestino, u'inversor(es)')
         corr_txt = to_text(self.TxtCorrenteInversor.Text).strip()
         tensao_txt = self.valor_campo('Tensao')
+        fab = self._fabricante_inversor_atual()
+        eh_deye = u'Deye' in fab
+
+        if hasattr(self, 'PnlInversorCorrente'):
+            self.PnlInversorCorrente.Visibility = Visibility.Collapsed if eh_deye else Visibility.Visible
+        if hasattr(self, 'PnlInversorDeye'):
+            self.PnlInversorDeye.Visibility = Visibility.Visible if eh_deye else Visibility.Collapsed
+
+        if eh_deye:
+            idx_d = self.CmbInversorDeye.SelectedIndex if hasattr(self, 'CmbInversorDeye') else 0
+            if not (0 <= idx_d < len(CATALOGO_DEYE_HIBRIDO)):
+                idx_d = 0
+            d_sel = CATALOGO_DEYE_HIBRIDO[idx_d]
+            if hasattr(self, 'LblInversorModelo'):
+                self.LblInversorModelo.Text = u'Modelo (REF.: Deye):'
+            self.TxtInversorCalc.Text = (
+                u'{} kW • {} • {} • Bateria {} Vcc • {}'
+                .format(d_sel['pot_kw'], d_sel['rede_ca'], d_sel['mppts'], d_sel['bat_v'], d_sel['ip'])
+            )
+            self.TxtInversorCalc.Foreground = brush('#1E5F4A')
+            self.TxtInversorNovo.Text = (
+                u'Inversor Solar Híbrido, {} kW, {}'
+                .format(d_sel['pot_kw'], d_sel['rede_ca'])
+            )
+            self.TxtInversorModelo.Text = u'REF.: Deye {}'.format(d_sel['modelo'])
+            return
+
+        if u'INVT' in fab:
+            if hasattr(self, 'LblInversorModelo'):
+                self.LblInversorModelo.Text = u'Modelo (REF.: INVT):'
+            fases = self._fases_saida_bomba()
+            res, err = selecionar_inversor_invt(corr_txt, tensao_txt, fases_saida=fases)
+            if err:
+                self.TxtInversorCalc.Text = err
+                self.TxtInversorCalc.Foreground = COR_DICA
+                return
+            c_inv = res['corrente_nominal_inversor_a']
+            c_fmt = to_text(int(round(c_inv))) if abs(c_inv - round(c_inv)) < 1e-6 else u'{:.1f}'.format(c_inv).replace(u'.', u',')
+            hp_fmt = to_text(int(round(res['hp']))) if abs(res['hp'] - round(res['hp'])) < 1e-6 else u'{:.1f}'.format(res['hp']).replace(u'.', u',')
+            fase_curta = u'1Ø' if res['fases_saida'] == 1 else u'3Ø'
+            saida_txt = u'Saída Monofásica' if res['fases_saida'] == 1 else u'Saída Trifásica'
+            self.TxtInversorCalc.Text = (
+                u'I_bomba = {:.2f} A ({})  →  {} ({} A, {} CV)  [{}]'
+                .format(res['corrente_bomba_a'], fase_curta, res['modelo'], c_fmt, hp_fmt, res['status'])
+                .replace(u'.', u',')
+            )
+            self.TxtInversorCalc.Foreground = brush('#1E5F4A')
+            self.TxtInversorNovo.Text = (
+                u'Inversor de Frequência para Bombeamento Solar, {} V, {}, {} A, IP20'
+                .format(res['classe_tensao_v'], saida_txt, c_fmt)
+            )
+            self.TxtInversorModelo.Text = u'REF.: INVT GD100-PV'
+            return
+
+        if hasattr(self, 'LblInversorModelo'):
+            self.LblInversorModelo.Text = u'Modelo (REF.: WEG):'
         res, err = selecionar_inversor_cfw500(corr_txt, tensao_txt)
         if err:
             self.TxtInversorCalc.Text = err
@@ -2772,6 +4120,176 @@ class Janela(forms.WPFWindow):
             .format(res['classe_tensao_v'], c_fmt)
         )
         self.TxtInversorModelo.Text = u'REF.: WEG CFW500'
+
+    def _montar_linhas_ficha_inversor(self):
+        """Monta os blocos padronizados (Inversor + Geração FV + Banco de Baterias) para prancha."""
+        fab = self._fabricante_inversor_atual()
+        json_d = getattr(self, '_ultimo_json_dados', None) or {}
+        inv_j = json_d.get('inversor') or {}
+        gs = json_d.get('geracaoSolar') or {}
+        bat = json_d.get('baterias') or {}
+        corr_txt = to_text(self.TxtCorrenteInversor.Text).strip()
+        tensao_txt = self.valor_campo('Tensao')
+
+        def _fbr(v, dec=2):
+            if v is None or v == u'':
+                return u'—'
+            try:
+                fv = float(v)
+                if abs(fv - round(fv)) < 1e-6:
+                    return to_text(int(round(fv)))
+                return (u'{:.' + to_text(dec) + u'f}').format(fv).replace(u'.', u',')
+            except Exception:
+                return to_text(v)
+
+        blocos = []
+
+        # 1) BLOCO: DIMENSIONAMENTO DO INVERSOR
+        if u'Deye' in fab:
+            idx_d = self.CmbInversorDeye.SelectedIndex if hasattr(self, 'CmbInversorDeye') else 0
+            if not (0 <= idx_d < len(CATALOGO_DEYE_HIBRIDO)):
+                idx_d = 0
+            d_sel = CATALOGO_DEYE_HIBRIDO[idx_d]
+            pot_kw = float(d_sel['pot_kw'])
+            eh_tri = u'Trif' in d_sel['rede_ca']
+            v_nom = 380.0 if eh_tri else 220.0
+            i_out = (pot_kw * 1000.0) / ((1.7320508 * v_nom) if eh_tri else v_nom)
+            faixa_mppt = u'200 - 650 Vcc' if eh_tri else u'150 - 425 Vcc'
+            vmax_in = inv_j.get('tensaoMaxPvV') or (800 if eh_tri else 500)
+            linhas_inv = [
+                (u'Potência nominal', u'{} kW'.format(d_sel['pot_kw'])),
+                (u'Tensão nominal de saída AC', d_sel['rede_ca']),
+                (u'Frequência de saída', u'60 Hz'),
+                (u'Corrente nominal de saída', u'{} A'.format(_fbr(i_out, 1))),
+                (u'Faixa de tensão MPPT do arranjo fotovoltaico', faixa_mppt),
+                (u'Máxima tensão de circuito aberto do arranjo fotovoltaico', u'{} Vcc'.format(_fbr(vmax_in, 0))),
+                (u'Corrente máxima de entrada (MPPT)', d_sel['mppts']),
+                (u'Tensão nominal da bateria', u'{} Vcc'.format(d_sel['bat_v'])),
+                (u'Grau de proteção', d_sel['ip']),
+                (u'Instalação', u'Externa / Abrigada'),
+            ]
+            rodape_inv = u'INVERSOR DEYE {} OU EQUIVALENTE TÉCNICO'.format(d_sel['modelo'])
+        elif u'INVT' in fab:
+            fases = self._fases_saida_bomba()
+            res, err = selecionar_inversor_invt(corr_txt, tensao_txt, fases_saida=fases)
+            if err:
+                raise Exception(err)
+            v_cls = int(res['classe_tensao_v'])
+            c_inv = res['corrente_nominal_inversor_a']
+            kw_val = res.get('kw') or (res['hp'] * 0.7355)
+            saida_lbl = u'Monofásica, {} V'.format(v_cls) if res['fases_saida'] == 1 else u'Trifásica, {} V'.format(v_cls)
+            faixa_cc = u'200 - 400 Vcc' if v_cls <= 240 else u'350 - 750 Vcc'
+            vmax_cc = u'440 Vcc' if v_cls <= 240 else u'800 Vcc'
+            linhas_inv = [
+                (u'Potência nominal', u'{} kW'.format(_fbr(kw_val, 2))),
+                (u'Tensão nominal de saída AC', saida_lbl),
+                (u'Frequência de saída', u'60 Hz'),
+                (u'Corrente nominal de saída', u'{} A'.format(_fbr(c_inv, 1))),
+                (u'Faixa de tensão MPPT do arranjo fotovoltaico', faixa_cc),
+                (u'Máxima tensão de circuito aberto do arranjo fotovoltaico', vmax_cc),
+                (u'Corrente máxima de entrada', u'{} A'.format(_fbr(c_inv * 1.2, 1))),
+                (u'Grau de proteção', u'IP20'),
+                (u'Instalação', u'Interna ao quadro (IP54+)'),
+            ]
+            rodape_inv = u'INVERSOR INVT {} OU EQUIVALENTE TÉCNICO'.format(res['modelo'])
+        else:
+            res, err = selecionar_inversor_cfw500(corr_txt, tensao_txt)
+            if err:
+                raise Exception(err)
+            v_cls = int(res['classe_tensao_v'])
+            c_inv = res['corrente_nominal_inversor_a']
+            pot_cv = valor_numero(self.valor_campo('Potencia'))
+            kw_val = inv_j.get('potenciaNominalKw') or (pot_cv * 0.7355 if pot_cv else (c_inv * v_cls * 1.732 * 0.85 / 1000.0))
+            faixa_cc = u'220 - 380 Vcc' if v_cls <= 240 else u'420 - 750 Vcc'
+            vmax_cc = u'410 Vcc' if v_cls <= 240 else u'810 Vcc'
+            linhas_inv = [
+                (u'Potência nominal', u'{} kW'.format(_fbr(kw_val, 2))),
+                (u'Tensão nominal de saída AC', u'Trifásica, {} V'.format(v_cls)),
+                (u'Frequência de saída', u'60 Hz'),
+                (u'Corrente nominal de saída', u'{} A'.format(_fbr(c_inv, 1))),
+                (u'Faixa de tensão MPPT do arranjo fotovoltaico', faixa_cc),
+                (u'Máxima tensão de circuito aberto do arranjo fotovoltaico', vmax_cc),
+                (u'Corrente máxima de entrada', u'{} A'.format(_fbr(c_inv * 1.2, 1))),
+                (u'Grau de proteção', u'IP20'),
+                (u'Instalação', u'Interna ao quadro (IP54+)'),
+            ]
+            rodape_inv = u'INVERSOR WEG {} OU EQUIVALENTE TÉCNICO'.format(res['modelo'])
+
+        blocos.append({
+            'titulo': u'DIMENSIONAMENTO DO INVERSOR',
+            'linhas': linhas_inv,
+            'rodape': rodape_inv,
+        })
+
+        # 2) BLOCO: DADOS DA GERAÇÃO FOTOVOLTAICA (quando houver JSON com geracaoSolar)
+        if isinstance(gs, dict) and gs.get('quantidadeModulos'):
+            wp_u = gs.get('potenciaWp') or 0
+            qtd_m = gs.get('quantidadeModulos') or 0
+            pot_tot_wp = int(round(float(wp_u) * float(qtd_m))) if (wp_u and qtd_m) else 0
+            linhas_fv = [
+                (u'Dados do módulo fotovoltaico:', None),
+                (u'Tipo de painel:', u'MONOCRIST.'),
+                (u'Potência nominal (STC)', u'{} Wp'.format(_fbr(wp_u, 0))),
+                (u'Tensão de circuito aberto do módulo (Voc STC)', u'{} V'.format(_fbr(gs.get('vocUnitV'), 2))),
+                (u'Corrente de curto circuito (Isc STC)', u'{} A'.format(_fbr(gs.get('iscUnitA'), 2))),
+                (u'Tensão de máxima potência do módulo (Vmp STC)', u'{} V'.format(_fbr(gs.get('vmpUnitV'), 2))),
+                (u'Corrente de máxima potência do módulo (Imp STC)', u'{} A'.format(_fbr(gs.get('impUnitA'), 2))),
+                (u'Comprimento do string (placas em série)', _fbr(gs.get('modulosPorString'), 0)),
+                (u'Número de strings (placas em paralelo)', _fbr(gs.get('totalStrings'), 0)),
+                (u'Quantidade total de placas', _fbr(qtd_m, 0)),
+                (u'Potência total do gerador', u'{} Wp'.format(pot_tot_wp) if pot_tot_wp else u'{} kWp'.format(_fbr(gs.get('potenciaTotalKwp'), 2))),
+                (u'Tensão de circuito aberto do conjunto (Voc) por MPPT', u'{} V'.format(_fbr(gs.get('vocStcV'), 2))),
+                (u'Corrente do circuito do conjunto (Isc) por MPPT', u'{} A'.format(_fbr(gs.get('iscTotalA'), 2))),
+                (u'Tensão de máxima potência do conjunto (Vmp) por MPPT', u'{} V'.format(_fbr(gs.get('vmpTotalV'), 2))),
+            ]
+            mod_fv = to_text(gs.get('modeloModulo') or u'MÓDULO FOTOVOLTAICO {} Wp'.format(_fbr(wp_u, 0))).strip()
+            blocos.append({
+                'titulo': u'DADOS DA GERAÇÃO FOTOVOLTAICA',
+                'linhas': linhas_fv,
+                'rodape': u'PAINEL SOLAR {} OU EQUIVALENTE TÉCNICO'.format(mod_fv),
+            })
+
+        # 3) BLOCO: DIMENSIONAMENTO DO BANCO DE BATERIAS (quando houver JSON híbrido com baterias)
+        if isinstance(bat, dict) and bat.get('quantidadeUnidades'):
+            dod = bat.get('dodPercentual') or 80
+            linhas_bat = [
+                (u'Autonomia do sistema (dias sem sol)', _fbr(bat.get('autonomiaGarantidaDias'), 1)),
+                (u'Profundidade da descarga no final da autonomia (DoD) (%)', _fbr(dod, 0)),
+                (u'Capacidade de cada bateria (Ah)', u'{} Ah'.format(_fbr(bat.get('capacidadeUnitariaAh'), 0))),
+                (u'Tensão de cada bateria', u'{} V'.format(_fbr(bat.get('tensaoBateriaV'), 0))),
+                (u'Tensão do banco de baterias', u'{} V'.format(_fbr(bat.get('tensaoNominalBancoVcc'), 0))),
+                (u'Número de baterias em paralelo', _fbr(bat.get('quantidadeUnidades'), 0)),
+                (u'Número de baterias em série', u'1'),
+                (u'Capacidade do banco projetado (Ah)', u'{} Ah'.format(_fbr(bat.get('capacidadeNominalTotalAh'), 0))),
+                (u'Energia nominal / útil (kWh)', u'{} / {} kWh'.format(
+                    _fbr(bat.get('capacidadeNominalTotalKwh'), 2),
+                    _fbr(bat.get('capacidadeUtilKwh'), 2),
+                )),
+            ]
+            mod_bat = to_text(bat.get('modeloBateria') or u'LiFePO4').strip()
+            blocos.append({
+                'titulo': u'DIMENSIONAMENTO DO BANCO DE BATERIAS',
+                'linhas': linhas_bat,
+                'rodape': u'BATERIA {} OU EQUIVALENTE TÉCNICO'.format(mod_bat),
+            })
+
+        return blocos
+
+    def criar_ficha_inversor_click(self, sender, e):
+        try:
+            linhas = self._montar_linhas_ficha_inversor()
+            nome_bomba = to_text(self.rotulos_base[self.indice]) if self.rotulos_base else u'Bomba'
+            vista, criada, avisos = gerar_ficha_tecnica_inversor(nome_bomba, linhas)
+        except Exception as ex:
+            forms.alert(u'Não foi possível criar a Ficha Técnica do Inversor:\n{}'.format(erro_amigavel(ex)), title=u'Erro')
+            return
+        acao = u'criada' if criada else u'atualizada'
+        msg = u'Vista de Desenho "{}" {} com sucesso.\nDeseja abri-la agora?'.format(vista.Name, acao)
+        if avisos:
+            msg += u'\n\nAvisos do Revit:\n' + u'\n'.join(avisos)
+        if forms.alert(msg, title=u'Ficha Técnica do Inversor', yes=True, no=True):
+            self.abrir_tabela_ao_fechar = vista
+            self.Close()
 
     def quadro_atual(self):
         i = self.CmbQuadros.SelectedIndex
@@ -3174,6 +4692,65 @@ class Janela(forms.WPFWindow):
         self.atualizar_previa_eletrodos()
         self.mostrar_resultado(linhas, problemas, tabela=schedule)
 
+    def gerar_perfil_poco_click(self, sender, e):
+        incluir_el = bool(
+            getattr(self, 'ChkPerfilIncluirEletrodos', None) is not None
+            and self.ChkPerfilIncluirEletrodos.IsChecked == True
+        )
+        pne = valor_numero(to_text(self.TxtEletrodoPNE.Text).strip())
+        pnd = valor_numero(to_text(self.TxtEletrodoPND.Text).strip())
+        pbomba = valor_numero(self.valor_campo('Profundidade'))
+
+        if incluir_el:
+            if pne is None or pnd is None or pne <= 0 or pnd <= pne:
+                forms.alert(
+                    u'Para gerar o perfil com eletrodos, informe Nível Estático (NE) e Nível Dinâmico (ND) válidos (0 < NE < ND).',
+                    title=u'Níveis do poço',
+                )
+                return
+            if pbomba is not None and pbomba > 0 and (pnd + 10.0) > (pbomba + 1e-6):
+                forms.alert(
+                    u'O eletrodo REF ({:.1f} m) ficaria abaixo da bomba ({:.1f} m). Revise NE, ND ou Profundidade.'.format(
+                        pnd + 10.0, pbomba).replace(u'.', u','),
+                    title=u'Aviso de profundidade',
+                )
+                return
+
+        vazao = valor_numero(self.valor_campo('Vazao'))
+        mca = valor_numero(self.valor_campo('MCA'))
+        pot_cv = to_text(self.valor_campo('Potencia')).strip()
+        marca_txt = to_text(self.TxtBombaMarca.Text).replace(u'REF.:', u'').strip()
+        nome_b = nome_elemento(self.element) if self.element is not None else u'Poço'
+
+        linhas = []
+        problemas = []
+        vista = None
+        try:
+            vista, criada_agora, avisos = gerar_ou_atualizar_vista_perfil_poco(
+                nome_b,
+                pne,
+                pnd,
+                pbomba,
+                incluir_eletrodos=incluir_el,
+                modelo_bomba=marca_txt,
+                pot_cv=pot_cv,
+                vazao_m3h=vazao,
+                amt_mca=mca,
+            )
+            acao = u'criada' if criada_agora else u'atualizada'
+            linhas.append(u'Vista de Desenho "{}" {} em escala 1:1.'.format(vista.Name, acao))
+            linhas.append(
+                u'Eletrodos de nível (NE, ND, REF): {}.'.format(
+                    u'incluídos no perfil' if (incluir_el and pne and pnd) else u'omitidos (sem sensores)')
+            )
+            for a in avisos:
+                problemas.append((vista, u'Aviso do Revit: ' + a))
+        except Exception as ex:
+            linhas.append(u'Não foi possível gerar o Perfil Esquemático do Poço.')
+            problemas.append((None, erro_amigavel(ex)))
+
+        self.mostrar_resultado(linhas, problemas, tabela=vista)
+
     # ==========================================================================
     # 6. JANELA: GRAVAÇÃO E PAINEL DE RESULTADO
     # ==========================================================================
@@ -3308,6 +4885,8 @@ class Janela(forms.WPFWindow):
             self.BtnLancarSensores.Content = u'Lançar sensores (0/3)'
             self.BtnLancarSensores.IsEnabled = True
             self.BtnRemoverSensores.Visibility = Visibility.Collapsed
+        if hasattr(self, 'ChkPerfilIncluirEletrodos'):
+            self.ChkPerfilIncluirEletrodos.IsChecked = (presentes > 0)
 
     def atualizar_aviso_circuito(self):
         """Compara Fase/Tensão do formulário com o circuito elétrico conectado à bomba no Revit."""
@@ -3555,6 +5134,7 @@ class Janela(forms.WPFWindow):
             self.ler_dados()
         self.atualizar_bomba()
         self.atualizar_quadro()
+        self.atualizar_inversor()
         self.atualizar_status_sensores()
         self.atualizar_lista_bombas()
         self.atualizar_destaque_cards()
@@ -3579,6 +5159,9 @@ class Janela(forms.WPFWindow):
         self.BtnResultadoSelecionar.Content = u'Selecionar no Revit'
         self.BtnResultadoSelecionar.Visibility = (
             Visibility.Visible if any(p.eid is not None for p in self.problemas) else Visibility.Collapsed)
+        self.BtnResultadoAbrirTabela.Content = (
+            u'Abrir perfil' if isinstance(tabela, DB.ViewDrafting) else u'Abrir tabela'
+        )
         self.BtnResultadoAbrirTabela.Visibility = (
             Visibility.Visible if tabela is not None else Visibility.Collapsed)
         self.TxtResultadoProblemas.Text = u'Não foi possível ({}):'.format(len(self.problemas))
@@ -3628,7 +5211,7 @@ class Janela(forms.WPFWindow):
             forms.alert(u'Não foi possível salvar o TXT:\n{}\n\n{}'.format(caminho, ex), title=u'Erro')
 
     def ao_fechar(self, sender, e):
-        if getattr(self, 'pedir_eletrodutos', False):
+        if getattr(self, 'pedir_eletrodutos', False) or getattr(self, 'pedir_lancar_quadro', False):
             return
         if self.alteracoes() and not forms.alert(
                 u'Os dados editados ainda não foram gravados. Fechar mesmo assim?',
@@ -3745,6 +5328,154 @@ def _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede):
     return (linhas, problemas)
 
 
+def _lancar_quadro_interativo(alvo):
+    """Permite escolher um ponto/face no modelo para lançar Quadro Metálico Sobrepor com dados do JSON."""
+    if alvo is None:
+        return None, None
+
+    h_mm = alvo['altura_mm']
+    l_mm = alvo['largura_mm']
+    p_mm = alvo['profundidade_mm']
+
+    t_fam = DB.Transaction(doc, u'{} - Carregar Família Quadro'.format(NOME_FERRAMENTA))
+    t_fam.Start()
+    try:
+        fam = _obter_familia_quadro_sobrepor()
+        sym = _obter_ou_criar_simbolo_quadro(fam, h_mm, l_mm, p_mm)
+        t_fam.Commit()
+    except Exception as ex:
+        if t_fam.HasStarted() and not t_fam.HasEnded():
+            t_fam.RollBack()
+        return ([u'Não foi possível carregar a família {}.'.format(NOME_FAMILIA_QUADRO_SOBREPOR)],
+                [(None, erro_amigavel(ex))]), None
+
+    placement = getattr(fam, 'FamilyPlacementType', None)
+    prompt_pt = u'Clique no local para lançar {} ({} × {} × {} mm) — ESC cancela'.format(
+        alvo['nome_painel'], h_mm, l_mm, p_mm)
+
+    pt_escolhido = None
+    face_ref = None
+    host_elem = None
+    nivel = None
+    try:
+        vista_ativa = doc.ActiveView
+        if hasattr(vista_ativa, 'GenLevel') and isinstance(vista_ativa.GenLevel, DB.Level):
+            nivel = vista_ativa.GenLevel
+    except Exception:
+        nivel = None
+    if nivel is None:
+        nivel = _nivel_zero_projeto(None)
+
+    try:
+        if placement == DB.FamilyPlacementType.OneLevelBasedHosted:
+            face_ref = uidoc.Selection.PickObject(
+                UI.Selection.ObjectType.Element,
+                u'Selecione a parede/hospedeiro para lançar {} (ESC cancela)'.format(alvo['nome_painel'])
+            )
+            host_elem = doc.GetElement(face_ref.ElementId)
+            pt_escolhido = face_ref.GlobalPoint or ponto_elemento(host_elem)
+        elif placement == DB.FamilyPlacementType.WorkPlaneBased:
+            try:
+                sp = doc.ActiveView.SketchPlane if doc.ActiveView else None
+                if sp is None and nivel is not None:
+                    t_sp = DB.Transaction(doc, u'Plano de Trabalho Temporário')
+                    t_sp.Start()
+                    plane = DB.Plane.CreateByNormalAndOrigin(DB.XYZ.BasisZ, DB.XYZ(0.0, 0.0, nivel.Elevation))
+                    doc.ActiveView.SketchPlane = DB.SketchPlane.Create(doc, plane)
+                    t_sp.Commit()
+                pt_escolhido = uidoc.Selection.PickPoint(prompt_pt)
+            except Exception:
+                face_ref = uidoc.Selection.PickObject(
+                    UI.Selection.ObjectType.Face,
+                    u'Selecione a face (parede/piso) para lançar {} (ESC cancela)'.format(alvo['nome_painel'])
+                )
+                pt_escolhido = face_ref.GlobalPoint
+        else:
+            try:
+                sp = doc.ActiveView.SketchPlane if doc.ActiveView else None
+                if sp is None and nivel is not None:
+                    t_sp = DB.Transaction(doc, u'Plano de Trabalho Temporário')
+                    t_sp.Start()
+                    plane = DB.Plane.CreateByNormalAndOrigin(DB.XYZ.BasisZ, DB.XYZ(0.0, 0.0, nivel.Elevation))
+                    doc.ActiveView.SketchPlane = DB.SketchPlane.Create(doc, plane)
+                    t_sp.Commit()
+                pt_escolhido = uidoc.Selection.PickPoint(prompt_pt)
+            except Exception:
+                face_ref = uidoc.Selection.PickObject(
+                    UI.Selection.ObjectType.Face,
+                    u'Selecione uma face para lançar {} (ESC cancela)'.format(alvo['nome_painel'])
+                )
+                pt_escolhido = face_ref.GlobalPoint
+    except Exception as ex:
+        if OperationCanceledException is not None and isinstance(ex, OperationCanceledException):
+            return None, None
+        return ([u'Não foi possível selecionar o local para o quadro.'], [(None, erro_amigavel(ex))]), None
+
+    t, avisos = transacao(u'{} - Lançar Quadro Metálico'.format(NOME_FERRAMENTA))
+    t.Start()
+    inst = None
+    try:
+        if not sym.IsActive:
+            sym.Activate()
+            doc.Regenerate()
+
+        if host_elem is not None and pt_escolhido is not None:
+            inst = doc.Create.NewFamilyInstance(
+                pt_escolhido, sym, host_elem, nivel, DB.Structure.StructuralType.NonStructural)
+        elif face_ref is not None and pt_escolhido is not None:
+            try:
+                inst = doc.Create.NewFamilyInstance(face_ref, pt_escolhido, DB.XYZ.BasisX, sym)
+            except Exception:
+                inst = doc.Create.NewFamilyInstance(face_ref, pt_escolhido, DB.XYZ.BasisZ, sym)
+        elif nivel is not None and pt_escolhido is not None:
+            try:
+                inst = doc.Create.NewFamilyInstance(
+                    pt_escolhido, sym, nivel, DB.Structure.StructuralType.NonStructural)
+            except Exception:
+                sp = doc.ActiveView.SketchPlane if doc.ActiveView else None
+                if sp is None:
+                    plane = DB.Plane.CreateByNormalAndOrigin(DB.XYZ.BasisZ, pt_escolhido)
+                    sp = DB.SketchPlane.Create(doc, plane)
+                inst = doc.Create.NewFamilyInstance(
+                    pt_escolhido, sym, sp, DB.Structure.StructuralType.NonStructural)
+        else:
+            raise Exception(u'Não há nível ou plano de referência válido para posicionar o quadro.')
+
+        dims = ((u'ALTURA', h_mm), (u'LARGURA', l_mm), (u'PROFUNDIDADE', p_mm))
+        _definir_dims_em_holder(inst, dims)
+
+        p_painel = inst.get_Parameter(DB.BuiltInParameter.RBS_ELEC_PANEL_NAME)
+        if p_painel is not None and not p_painel.IsReadOnly:
+            p_painel.Set(alvo['nome_painel'])
+
+        p_desc, _ = localizar_descricao(inst, False)
+        if p_desc is None:
+            criar_parametro_descricao(inst)
+            doc.Regenerate()
+            p_desc, _ = localizar_descricao(inst, False)
+        if p_desc is not None and not p_desc.IsReadOnly:
+            p_desc.Set(alvo['descricao'])
+        if alvo.get('modelo'):
+            gravar_modelo(inst, alvo['modelo'], False, alvo['nome_painel'])
+
+        doc.Regenerate()
+        if t.Commit() != DB.TransactionStatus.Committed:
+            raise Exception(u'O Revit não confirmou o lançamento do quadro.')
+    except Exception as ex:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        return ([u'Não foi possível lançar o quadro no modelo.'], [(None, erro_amigavel(ex))]), None
+
+    linhas = [
+        u'Quadro lançado: {} ({})'.format(alvo['nome_painel'], NOME_FAMILIA_QUADRO_SOBREPOR),
+        u'Dimensões: {} × {} × {} mm'.format(h_mm, l_mm, p_mm),
+        u'Descrição do Material e Modelo preenchidos conforme o JSON.',
+    ]
+    if avisos.avisos:
+        linhas.append(u'Avisos do Revit: ' + u'; '.join(sorted(set(avisos.avisos))))
+    return (linhas, []), inst.Id
+
+
 def main():
     if doc is None or doc.IsFamilyDocument:
         forms.alert(u'Abra um projeto do Revit (não uma família) para usar esta ferramenta.', exitscript=True)
@@ -3765,6 +5496,8 @@ def main():
     json_dados = None
     usar_rede = True
     resultado_inicial = None
+    selecionar_quadro_id = None
+    selecionar_qpbb_id = None
     while True:
         janela = Janela(
             bombas,
@@ -3772,6 +5505,8 @@ def main():
             json_dados=json_dados,
             usar_rede=usar_rede,
             resultado_inicial=resultado_inicial,
+            selecionar_quadro_id=selecionar_quadro_id,
+            selecionar_qpbb_id=selecionar_qpbb_id,
         )
         janela.ShowDialog()
         if janela.abrir_tabela_ao_fechar is not None:
@@ -3780,15 +5515,27 @@ def main():
             except Exception:
                 pass
             break
-        if not getattr(janela, 'pedir_eletrodutos', False):
-            break
 
         if janela.CmbBomba.SelectedIndex >= 0:
             inicial = janela.CmbBomba.SelectedIndex
         json_dados = getattr(janela, '_ultimo_json_dados', None)
-        cabo = getattr(janela, '_cabo_json', None)
         usar_rede = (getattr(janela, 'ChkRedeEletrodutos', None) is not None
                      and janela.ChkRedeEletrodutos.IsChecked == True)
+
+        if getattr(janela, 'pedir_lancar_quadro', False):
+            alvo_q = janela._quadro_json_selecionado()
+            resultado_inicial, novo_qid = _lancar_quadro_interativo(alvo_q)
+            if novo_qid is not None:
+                if alvo_q is not None and alvo_q.get('tipo') == 'qpbb':
+                    selecionar_qpbb_id = novo_qid
+                else:
+                    selecionar_quadro_id = novo_qid
+            continue
+
+        if not getattr(janela, 'pedir_eletrodutos', False):
+            break
+
+        cabo = getattr(janela, '_cabo_json', None)
         resultado_inicial = _selecionar_e_lancar_cabo_eletrodutos(cabo, usar_rede)
 
 
